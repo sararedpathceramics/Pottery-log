@@ -1,7 +1,7 @@
 // Pottery log: works offline. Always tries the network first so updates show up, falls back to the saved copy.
-const C = 'pottery-log-v4';
+const C = 'pottery-log-v5';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(C).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-180.png'])));
+  e.waitUntil(caches.open(C).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-180.png', './Sortable.min.js'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

@@ -187,7 +187,10 @@ label.tl input{position:absolute;width:1px;height:1px;opacity:0}
 #lb[hidden]{display:none}
 #lb img{max-width:100%;max-height:72dvh;border-radius:10px}
 #lb .lbb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-#lb select{width:auto}
+#lb select,#lb input{width:auto}#lb input{background:#fff2;color:#fff;border-color:#fff4;color-scheme:dark}#lb button:disabled{opacity:.45}
+.ph em{position:absolute;left:4px;top:4px;background:var(--bee);color:#1b1b1b;font-size:12px;font-style:normal;font-weight:600;border-radius:6px;padding:1px 6px}
+.ph .drag{opacity:.35}
+.ph button{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 #lb button{background:#fff2;color:#fff}
 #ask{position:fixed;inset:0;z-index:50;background:#0008;display:grid;place-items:center;padding:16px}
 #ask[hidden]{display:none}
@@ -195,9 +198,10 @@ label.tl input{position:absolute;width:1px;height:1px;opacity:0}
 #ask p{margin:0}
 #ask nav{display:flex;gap:8px;justify-content:flex-end}
 </style>
-<div id="lb" hidden><img alt="Piece photo" id="lbImg"><div class="lbb"><select id="lbStage" aria-label="Stage of this photo"></select><button id="lbDel">Delete photo</button><button id="lbClose">Close</button></div></div>
+<div id="lb" hidden><img alt="Piece photo" id="lbImg"><div class="lbb"><select id="lbStage" aria-label="Stage of this photo"></select><input type="date" id="lbDate" aria-label="Date taken"></div><div class="lbb"><button id="lbPrev">◀ Earlier</button><button id="lbCover">Make cover photo</button><button id="lbNext">Later ▶</button></div><div class="lbb"><button id="lbDel">Delete photo</button><button id="lbClose">Close</button></div></div>
 <div id="ask" hidden><div role="dialog" aria-modal="true"><p id="askT"></p><nav><button class="ghost" id="askNo">Cancel</button><button class="pri" id="askYes">Delete</button></nav></div></div>
 
+<script src="Sortable.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -428,13 +432,13 @@ function openPiece(id){
     <div class="summ" id="summ" style="margin-top:12px"></div>
    </section>
 
-   <section class="sec2"><h2>Stages</h2><p class="hint">Tap a stage to stamp today’s date; change the date if it was earlier.</p><div class="stg" id="stg"></div></section>
+   <section class="sec2"><h2>Stages</h2><p class="hint">Tap a stage to stamp today’s date, or fill them from your photos’ dates.</p><div class="stg" id="stg"></div><div class="up" style="margin-top:8px"><button class="ghost" id="stFill">Fill dates from photos</button><span class="peek" id="stMsg"></span></div></section>
 
    <section class="sec2"><h2>Firings</h2><div class="f2">
     <label>Bisque firing<select id="pBis"></select></label>
     <label>Glaze firing<select id="pGf"></select></label></div><div class="peek" id="fPeek"></div></section>
 
-   <section class="sec2"><h2>Photos</h2><div class="up"><label class="pri" for="phIn">+ Add photos</label><input type="file" id="phIn" accept="image/*" multiple><label style="display:flex;gap:6px;align-items:center">Tag as<select id="phStage" style="width:auto;margin:0"></select></label><span id="phMsg" class="peek"></span></div><div class="ph" id="phs" style="margin-top:10px"></div></section>
+   <section class="sec2"><h2>Photos</h2><div class="up"><label class="pri" for="phIn">+ Add photos</label><input type="file" id="phIn" accept="image/*" multiple><label style="display:flex;gap:6px;align-items:center">Tag as<select id="phStage" style="width:auto;margin:0"></select></label><span id="phMsg" class="peek"></span></div><p class="hint" id="phHint" style="margin:10px 0 0">Drag to reorder: on a phone, press and hold a photo first. The first photo is the cover.</p><div class="ph" id="phs" style="margin-top:10px"></div></section>
 
    <section class="sec2"><h2>Notes</h2><div class="f2">
     <label>Process notes<textarea id="pNotes" placeholder="Thickness, drying time, what went where"></textarea></label>
@@ -540,23 +544,48 @@ function openPiece(id){
 
   /* photos */
   q('#phStage').innerHTML=opts([['planned','Planned'],...STAGES.map(([k])=>[k,SHORT[k]])],stageOf(p));
-  function buildPh(){q('#phs').innerHTML=p.photos.map((ph,i)=>`<button data-ph="${i}" aria-label="Photo ${i+1}">${photoImg(ph)}<span>${esc(SHORT[ph.stage]||'')}</span></button>`).join('');hydrate(q('#phs'))}
+  const shortD=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+  function buildPh(){q('#phs').innerHTML=p.photos.map((ph,i)=>`<button data-ph="${i}" aria-label="Photo ${i+1}${i?'':', cover'}">${imgTag(ph,'loading="lazy"')}${i?'':'<em>Cover</em>'}<span>${esc([SHORT[ph.stage]||'',shortD(ph.taken)].filter(Boolean).join(' · '))}</span></button>`).join('');hydrate(q('#phs'));
+    q('#phHint').hidden=p.photos.length<2}
   buildPh();
-  q('#phs').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const i=Number(b.dataset.ph),ph=p.photos[i];
-    $('#lbImg').removeAttribute('src');if(ph.data)$('#lbImg').src=ph.data;else photoURL(ph.id).then(u=>{if(u)$('#lbImg').src=u});$('#lbStage').innerHTML=opts([['planned','Planned'],...STAGES.map(([k])=>[k,SHORT[k]])],ph.stage);$('#lb').hidden=false;
-    $('#lbStage').onchange=ev=>{ph.stage=ev.target.value;touch();buildPh()};
+  if(window.Sortable)Sortable.create(q('#phs'),{animation:150,delay:220,delayOnTouchOnly:true,ghostClass:'drag',onEnd:e=>{if(e.oldIndex===e.newIndex)return;const[m]=p.photos.splice(e.oldIndex,1);p.photos.splice(e.newIndex,0,m);touch();buildPh()}});
+  const fillFromPhoto=ph=>{if(ph.taken&&ph.stage&&ph.stage!=='planned'&&!p.stages[ph.stage]){p.stages[ph.stage]=ph.taken;return true}return false};
+  function earliestByStage(){const m={};for(const ph of p.photos)if(ph.taken&&ph.stage&&ph.stage!=='planned'&&(!m[ph.stage]||ph.taken<m[ph.stage]))m[ph.stage]=ph.taken;return m}
+  q('#stFill').onclick=async()=>{const m=earliestByStage(),keys=Object.keys(m);const msg=q('#stMsg');
+    if(!keys.length){msg.textContent='No photos with a date and a stage yet.';return}
+    let filled=0;const diff=[];for(const k of keys){if(!p.stages[k]){p.stages[k]=m[k];filled++}else if(p.stages[k]!==m[k])diff.push(k)}
+    if(diff.length&&await ask(`${diff.length} stage date${diff.length===1?' differs':'s differ'} from the photo dates (${diff.map(k=>SHORT[k]).join(', ')}). Replace ${diff.length===1?'it':'them'} with the photo date?`,'Replace')){diff.forEach(k=>p.stages[k]=m[k]);filled+=diff.length}
+    if(filled)touch();buildStages();msg.textContent=filled?`Set ${filled} stage date${filled===1?'':'s'} from photos.`:'Stage dates already match your photos.'};
+  q('#phs').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;let i=Number(b.dataset.ph);const ph=p.photos[i];
+    const im=$('#lbImg');im.removeAttribute('src');if(ph.data)im.src=ph.data;else if(typeof photoSrc==='function')im.src=photoSrc(ph);else photoURL(ph.id).then(u=>{if(u)im.src=u});
+    $('#lbStage').innerHTML=opts([['planned','Planned'],...STAGES.map(([k])=>[k,SHORT[k]])],ph.stage);$('#lbDate').value=ph.taken||'';$('#lb').hidden=false;
+    const pos=()=>{i=p.photos.indexOf(ph);$('#lbPrev').disabled=i<=0;$('#lbNext').disabled=i>=p.photos.length-1;$('#lbCover').disabled=i===0;$('#lbCover').textContent=i===0?'This is the cover':'Make cover photo'};pos();
+    const mv=to=>{p.photos.splice(i,1);p.photos.splice(to,0,ph);touch();buildPh();pos()};
+    $('#lbPrev').onclick=()=>{if(i>0)mv(i-1)};$('#lbNext').onclick=()=>{if(i<p.photos.length-1)mv(i+1)};$('#lbCover').onclick=()=>mv(0);
+    $('#lbStage').onchange=ev=>{ph.stage=ev.target.value;if(fillFromPhoto(ph))buildStages();touch();buildPh()};
+    $('#lbDate').onchange=ev=>{ph.taken=ev.target.value||'';if(fillFromPhoto(ph))buildStages();touch();buildPh()};
     $('#lbClose').onclick=()=>{$('#lb').hidden=true};
-    $('#lbDel').onclick=async()=>{$('#lb').hidden=true;if(await ask('Delete this photo?')){p.photos.splice(i,1);touch();buildPh();delPhoto(ph)}}};
-  q('#phIn').onchange=async e=>{const files=[...e.target.files];e.target.value='';const msg=q('#phMsg');
+    $('#lbDel').onclick=async()=>{$('#lb').hidden=true;if(await ask('Delete this photo?')){p.photos.splice(p.photos.indexOf(ph),1);touch();buildPh();dropPhoto(ph)}}};
+  q('#phIn').onchange=async e=>{const files=[...e.target.files];e.target.value='';const msg=q('#phMsg');let filled=[];
     for(const [n,f] of files.entries()){msg.textContent=`Adding ${n+1} of ${files.length}…`;
       try{
-        const blob=await shrink(f,1200,.82),id=uid();await tx('photos','readwrite',st=>st.put(blob,id));p.photos.push({id,stage:q('#phStage').value,date:today()});
+        const taken=await photoTaken(f);const ph={...(await putPhoto(f)),stage:q('#phStage').value,date:today(),taken};p.photos.push(ph);
+        if(fillFromPhoto(ph))filled.push(SHORT[ph.stage]);
         touch();buildPh();
       }catch(err){msg.textContent=(err&&err.message)?err.message:'That photo couldn’t be added.';return}
-    }msg.textContent='';diskUse()};
+    }
+    if(filled.length)buildStages();
+    msg.textContent=filled.length?`${[...new Set(filled)].join(', ')} date set from the photo.`:'';if(typeof diskUse==='function')diskUse()};
 
   pieceUI={fillSelects};
   fillSelects();buildEd();
+}
+async function photoTaken(f){
+  try{const s=new TextDecoder('latin1').decode(await f.slice(0,262144).arrayBuffer());
+    const m=[...s.matchAll(/(?:19|20)\d\d:[01]\d:[0-3]\d [0-2]\d:[0-5]\d:[0-5]\d/g)].map(x=>x[0]).sort();
+    if(m.length){const d=m[0];return d.slice(0,4)+'-'+d.slice(5,7)+'-'+d.slice(8,10)}}catch(e){}
+  const lm=f.lastModified;if(lm&&Date.now()-lm>6*36e5){const x=new Date(lm);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}
+  return'';
 }
 async function shrink(file,max,qual){
   let img;try{img=await createImageBitmap(file)}catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('That file isn’t a photo this browser can read.'));i.src=URL.createObjectURL(file)})}
