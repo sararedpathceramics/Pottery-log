@@ -167,6 +167,22 @@ main .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,3
 .sugg ul{margin:6px 0 8px;padding-left:1.2em}.sugg li{margin-bottom:4px}
 .hist tr[data-firing]{cursor:pointer}.hist td{color:var(--ink);font-size:14px;white-space:nowrap}
 .up input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.f3{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+main .tabh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+main .tabh h2{font-size:26px}
+.row img.sw{display:block}
+.tile{display:grid;gap:10px}.tileimg{width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:var(--clay)}
+.tilebtns{display:flex;gap:8px;flex-wrap:wrap}
+label.tl{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:var(--ink);font-size:16px;cursor:pointer;position:relative}
+label.pri.tl{color:#1b1b1b}
+label.tl input{position:absolute;width:1px;height:1px;opacity:0}
+.ar{min-width:40px;padding:0 10px}
+#pick{position:fixed;inset:0;z-index:70;background:#000c;display:grid;place-items:center;padding:12px}
+#pick[hidden]{display:none}
+.pkin{background:var(--bg);border-radius:16px;padding:16px;display:grid;gap:12px;max-width:600px}
+.pkin h2{font-size:20px}.pkin canvas{max-width:100%;border-radius:10px;touch-action:none;cursor:crosshair;justify-self:center}
+.pkrow{display:flex;gap:10px;align-items:center;font-size:15px}.pkrow .sw{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);flex:none}
+.pkin nav{display:flex;gap:8px;justify-content:flex-end}
 #lb{position:fixed;inset:0;z-index:40;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
 #lb[hidden]{display:none}
 #lb img{max-width:100%;max-height:72dvh;border-radius:10px}
@@ -200,7 +216,7 @@ const EDGES=[['clean','Clean line'],['wavy','Wavy / dip line'],['drip','Drips'],
 const GKINDS=['Glaze','Underglaze','Wax / resist','Slip','Stain / oxide','Other'];
 const FTYPES=['Glaze','Bisque','Test','Other'];
 
-const S={pieces:new Map(),glazes:new Map(),firings:new Map(),kilns:new Map()};const NC=Object.keys(S).length;
+const S={pieces:new Map(),glazes:new Map(),firings:new Map(),kilns:new Map(),combos:new Map()};const NC=Object.keys(S).length;
 let idb=null;
 const timers={},chains={},openIds=new Set();
 let pendingCount=0;
@@ -342,13 +358,18 @@ function render0(){
   }else if(v==='glazes'){
     const use=usage();
     const gl=[...S.glazes.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
-    el.innerHTML=gl.length?gl.map(g=>`<button class="row" data-glaze="${esc(g.id)}"><span class="sw" style="background:${okColor(g.color)}"></span><span class="tx"><b>${esc(g.name||'Unnamed')}</b><small>${esc([g.brand,g.code,g.kind,g.cone?'cone '+g.cone:'',g.heat==='hot'?'fires best hotter':g.heat==='cool'?'fires best cooler':''].filter(Boolean).join(' · '))}</small></span><small>${use[g.id]||0} piece${use[g.id]===1?'':'s'}</small></button>`).join(''):`<div class="empty"><h2>Your glaze shelf</h2><p>Add each glaze, underglaze and wax you use, with a swatch colour. They show up in every glaze map, and each glaze lists the pieces and combinations it has been used in.</p><button class="pri" data-newglaze>+ New glaze</button></div>`;
+    const cs=[...S.combos.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    const cu={};for(const p of S.pieces.values())for(const id of new Set((p.layers||[]).map(l=>l.combo).filter(Boolean)))cu[id]=(cu[id]||0)+1;
+    el.innerHTML=`<div class="tabh"><h2>Glazes</h2><button class="sec" data-newglaze>+ New glaze</button></div>`+
+    (gl.length?gl.map(g=>`<button class="row" data-glaze="${esc(g.id)}">${g.photo?imgTag(g.photo,'class="sw" loading="lazy" style="object-fit:cover"'):`<span class="sw" style="background:${okColor(g.color)}"></span>`}<span class="tx"><b><span class="dot" style="background:${okColor(g.color)};vertical-align:-1px"></span> ${esc(g.name||'Unnamed')}</b><small>${esc([g.brand,g.code,g.kind,g.cone?'cone '+g.cone:'',g.heat==='hot'?'fires best hotter':g.heat==='cool'?'fires best cooler':''].filter(Boolean).join(' · '))}</small></span><small>${use[g.id]||0} piece${use[g.id]===1?'':'s'}</small></button>`).join(''):`<p class="hint">Add each glaze, underglaze and wax you use. Snap its test tile and tap the photo to set the swatch colour; the swatch is used in every glaze map.</p>`)+
+    `<div class="tabh" style="margin-top:26px"><h2>Combos</h2><button class="sec" data-newcombo>+ New combo</button></div>`+
+    (cs.length?cs.map(c=>`<button class="row" data-combo="${esc(c.id)}">${comboThumb(c)}<span class="tx"><b>${esc(c.name||'Unnamed combo')}</b><small>${esc(comboTxt(c))}</small></span><small>${cu[c.id]||0} piece${cu[c.id]===1?'':'s'}</small></button>`).join(''):`<p class="hint">Save your go-to combinations with their test tile, glazes, coats and coverage. On a piece, “Add combo” drops all of its layers in at once.</p>`);
   }else{
     const fl=[...S.firings.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
     const ks=[...S.kilns.values()];
     el.innerHTML=`<div class="kgrid">${ks.map(k=>kilnCard(k)).join('')}${ks.length?'':`<div class="kc"><h2>Your kiln</h2><p>Add your kiln to track how worn the elements and thermocouple are, log resistance readings, and get a suggested peak and hold for each glaze firing based on what came out right before at the same element age.</p><button class="pri" data-newkiln>+ Add kiln</button></div>`}</div>
     <div class="bar" style="margin-top:18px"><div class="up"><button class="sec" data-newfiring>+ New firing</button><label class="sec" for="impIn" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:var(--ink);font-size:16px;cursor:pointer">Import kiln logs</label><input type="file" id="impIn" accept=".csv,.txt,.tsv,text/csv,text/plain" multiple>${ks.length?'<button class="ghost" data-newkiln>+ Another kiln</button>':''}<span class="peek" id="impMsg">${esc(F.imp||'')}</span></div></div>`+
-    (fl.length?fl.map(f=>{const n=[...S.pieces.values()].filter(p=>p.bisque===f.id||p.glazeF===f.id).length;const pk=peak(f)||(f.log&&f.log.peak)||'';const k=S.kilns.get(f.kilnId);const ag=k?ageOf(k,'elements',f):null;return`<button class="row" data-firing="${esc(f.id)}"><span class="sw" style="background:${f.type==='Bisque'?'#d9b48f':f.type==='Glaze'?'var(--teal2)':'var(--bee)'}"></span><span class="tx"><b>${esc(fmtD(f.date)||'No date')} · ${esc(f.type||'')}${f.cone?' · cone '+esc(f.cone):''}</b><small>${esc([f.program,k?k.name:f.kiln,pk?pk+'°'+(f.unit||'F')+' peak':'',topHold(f)?topHold(f)+' min hold':'',ag?'element firing '+ag:'',f.log?'log':''].filter(Boolean).join(' · '))}</small>${(k&&devOf(k,f)!=null)||f.res?`<br>${resChip(k||{},f)}`:''}</span><small>${n} piece${n===1?'':'s'}</small></button>`}).join(''):`<div class="empty"><h2>Firing log</h2><p>Record each custom kiln program as segments of ramp rate, target and hold, or import the logs your kiln exports. The page draws the curve and totals the time, and you can duplicate a firing to reuse its schedule.</p></div>`);
+    (fl.length?fl.map(f=>{const n=[...S.pieces.values()].filter(p=>p.bisque===f.id||p.glazeF===f.id).length;const pk=peak(f)||(f.log&&f.log.peak)||'';const k=S.kilns.get(f.kilnId);const ag=k?ageOf(k,'elements',f):null;return`<button class="row" data-firing="${esc(f.id)}"><span class="sw" style="background:${f.type==='Bisque'?'#d9b48f':f.type==='Glaze'?'var(--teal2)':'var(--bee)'}"></span><span class="tx"><b>${esc(fmtD(f.date)||'No date')} · ${esc(f.type||'')}${f.cone?' · cone '+esc(f.cone):''}</b><small>${esc([f.program,k?k.name:f.kiln,pk?pk+'°'+(f.unit||'F')+' peak':'',topHold(f)?topHold(f)+' min hold':'',ag?'element firing '+ag:'',f.log?'log':''].filter(Boolean).join(' · '))}</small>${(k&&devOf(k,f)!=null)||f.res?`<br>${resChip(k||{},f)}`:f.type==='Glaze'?'<br><span class="chip" style="display:inline-block;background:var(--bee);color:#1b1b1b">Rate this firing</span>':''}</span><small>${n} piece${n===1?'':'s'}</small></button>`}).join(''):`<div class="empty"><h2>Firing log</h2><p>Record each custom kiln program as segments of ramp rate, target and hold, or import the logs your kiln exports. The page draws the curve and totals the time, and you can duplicate a firing to reuse its schedule.</p></div>`);
     const ii=$('#impIn');if(ii)ii.onchange=e=>{const fs=[...e.target.files];e.target.value='';importLogs(fs)};
   }
 }
@@ -401,7 +422,7 @@ function openPiece(id){
 
    <section class="sec2"><h2>Glaze map</h2><p class="hint" id="mapHint"></p>
     <div class="mapbox" id="mapBox"><div id="mapSvg"></div>
-     <div class="maptools"><button class="pri" id="addL">+ Add layer</button><button class="ghost" id="drawL" aria-pressed="false">Draw a zone</button></div></div>
+     <div class="maptools"><button class="pri" id="addL">+ Add layer</button><button class="ghost" id="drawL" aria-pressed="false">Draw a zone</button><button class="sec" id="addC">+ Add combo</button><button class="ghost" id="saveC">Save as combo</button></div></div>
     <div class="ll" id="lList"></div>
     <div id="lEd"></div>
     <div class="summ" id="summ" style="margin-top:12px"></div>
@@ -448,6 +469,12 @@ function openPiece(id){
     const mv=e.target.closest('[data-mv]');if(mv){const i=p.layers.findIndex(l=>l.id===mv.dataset.id),j=i+Number(mv.dataset.mv);if(j<0||j>=p.layers.length)return;[p.layers[i],p.layers[j]]=[p.layers[j],p.layers[i]];touch();refreshMap()}});
   function newLayer(over){const last=p.layers[p.layers.length-1];const l={id:uid(),glaze:last?.glaze||'',label:'',side:'out',y0:0,y1:100,x0:0,x1:100,coats:2,method:'Brush',edge:'clean',note:'',...over};p.layers.push(l);sel=l.id;touch();refreshMap();buildEd();q('#lEd').scrollIntoView({block:'nearest',behavior:'smooth'})}
   q('#addL').onclick=()=>newLayer({});
+  q('#addC').onclick=async()=>{const r=await chooseCombo(p);if(!r||!r.combo)return;let first=null;
+    for(const l of r.combo.layers||[]){const n={id:uid(),glaze:l.glaze||'',label:'',side:r.side,y0:Number(l.y0)||0,y1:Number(l.y1)||100,x0:0,x1:100,coats:Number(l.coats)||1,method:l.method||'Brush',edge:l.edge||'clean',note:'',combo:r.combo.id};p.layers.push(n);first=first||n.id}
+    if(first){sel=first;touch();refreshMap();buildEd()}};
+  q('#saveC').onclick=()=>{const cur=p.layers.find(l=>l.id===sel);const sd=cur?(cur.side||'out'):'out';const ls=p.layers.filter(l=>p.kind==='tile'||(l.side||'out')===sd);
+    if(!ls.length){q('#summ').textContent='Add the layers first, then save them as a combo.';return}
+    openCombo(null,ls.map(l=>({id:uid(),glaze:l.glaze,coats:l.coats||1,method:l.method||'Brush',y0:l.y0,y1:l.y1,edge:l.edge||'clean'})))};
   const drawBtn=q('#drawL');drawBtn.onclick=()=>{draw=!draw;drawBtn.setAttribute('aria-pressed',draw);q('#mapBox').classList.toggle('draw',draw);drawBtn.textContent=draw?'Drawing: drag on the map':'Draw a zone'};
   let drag=null;
   const pt=(svg,e)=>{const m=svg.getScreenCTM();if(!m)return{x:0,y:0};const P=svg.createSVGPoint();P.x=e.clientX;P.y=e.clientY;const r=P.matrixTransform(m.inverse());return{x:r.x,y:r.y}};
@@ -537,6 +564,88 @@ async function shrink(file,max,qual){
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('Couldn’t process that photo.')),'image/jpeg',qual));
 }
 
+/* ---------- photo storage helpers ---------- */
+async function putPhoto(file){const blob=await shrink(file,1200,.82),id=uid();await tx('photos','readwrite',st=>st.put(blob,id));return{id}}
+function imgTag(ph,extra){return photoImg(ph,extra)}
+async function phBlob(ph){if(!ph)return null;if(ph.data)return (await fetch(ph.data)).blob();return tx('photos','readonly',st=>st.get(ph.id))}
+function dropPhoto(ph){delPhoto(ph)}
+/* ---------- test tiles, colour picker, combos ---------- */
+function pickColor(blob){return new Promise(async res=>{
+  let ov=document.getElementById('pick');
+  if(!ov){ov=document.createElement('div');ov.id='pick';ov.innerHTML='<div class="pkin" role="dialog" aria-modal="true" aria-label="Pick swatch colour"><h2>Tap the glaze on the tile</h2><canvas id="pickC"></canvas><div class="pkrow"><span id="pickS" class="sw"></span><span id="pickT">Tap the photo to sample a colour</span></div><nav><button class="ghost" id="pickNo">Cancel</button><button class="pri" id="pickOk" disabled>Use this colour</button></nav></div>';document.body.appendChild(ov)}
+  let bmp;try{bmp=await createImageBitmap(blob)}catch(e){res(null);return}
+  ov.hidden=false;const c=$('#pickC'),W=Math.min(560,innerWidth-56),H=innerHeight*.55,sc=Math.min(W/bmp.width,H/bmp.height,1);
+  c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);const g=c.getContext('2d',{willReadFrequently:true});const base=()=>g.drawImage(bmp,0,0,c.width,c.height);base();
+  let cur=null;$('#pickOk').disabled=true;$('#pickS').style.background='transparent';$('#pickT').textContent='Tap the photo to sample a colour';
+  c.onpointerdown=e=>{const r=c.getBoundingClientRect(),x=Math.round((e.clientX-r.left)*c.width/r.width),y=Math.round((e.clientY-r.top)*c.height/r.height);base();
+    const s=5,d=g.getImageData(clamp(x-s,0,Math.max(0,c.width-2*s-1)),clamp(y-s,0,Math.max(0,c.height-2*s-1)),2*s+1,2*s+1).data;let R=0,G=0,B=0,n=0;for(let i=0;i<d.length;i+=4){R+=d[i];G+=d[i+1];B+=d[i+2];n++}
+    cur='#'+[R,G,B].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join('');
+    g.lineWidth=3;g.strokeStyle='#fff';g.beginPath();g.arc(x,y,12,0,7);g.stroke();g.lineWidth=1.5;g.strokeStyle='#000';g.beginPath();g.arc(x,y,14.5,0,7);g.stroke();
+    $('#pickS').style.background=cur;$('#pickT').textContent='Sampled '+cur+'. Tap again to try another spot.';$('#pickOk').disabled=false};
+  const done=v=>{ov.hidden=true;c.onpointerdown=null;res(v)};$('#pickOk').onclick=()=>done(cur);$('#pickNo').onclick=()=>done(null);
+})}
+function tileWidget(el,o,touch,onColor){
+  const draw=()=>{el.innerHTML=o.photo?`<div class="tile">${imgTag(o.photo,'class="tileimg"')}<div class="tilebtns"><button class="sec" data-t="pick">Pick swatch from photo</button><label class="ghost tl">Replace photo<input type="file" accept="image/*" data-t="file"></label><button class="ghost danger" data-t="rm">Remove photo</button></div></div>`:`<div class="up"><label class="pri tl">+ Add test tile photo<input type="file" accept="image/*" data-t="file"></label></div><p class="hint" style="margin-top:8px">After adding it, tap the glaze on the photo to set the swatch colour.</p>`;hydrate(el)};
+  el.onclick=async e=>{const b=e.target.closest('button[data-t]');if(!b)return;
+    if(b.dataset.t==='pick'){const bl=await phBlob(o.photo);if(bl){const h=await pickColor(bl);if(h)onColor(h)}}
+    if(b.dataset.t==='rm'){dropPhoto(o.photo);o.photo=null;touch();draw()}};
+  el.onchange=async e=>{if(e.target.dataset.t!=='file')return;const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{const old=o.photo;o.photo=await putPhoto(f);if(old)dropPhoto(old);touch();draw();const h=await pickColor(f);if(h)onColor(h)}
+    catch(err){el.insertAdjacentHTML('beforeend','<p class="hint">That photo couldn’t be added.</p>')}};
+  draw();
+}
+const comboTxt=c=>(c.layers||[]).map(l=>`${gName(l)} ×${l.coats||1}`).join(', then ')||'No glazes yet';
+function comboThumb(c){return c.photo?imgTag(c.photo,'class="sw" style="object-fit:cover"'):`<span class="sw" style="background:${okColor(c.color||(c.layers&&c.layers[0]?gColor(c.layers[c.layers.length-1]):''))}"></span>`}
+function openCombo(id,seed){
+  let c=id&&S.combos.get(id);const isNew=!c;
+  if(!c)c={id:uid(),name:'',layers:seed||[{id:uid(),glaze:'',coats:2,method:'Brush',y0:0,y1:100,edge:'clean'}],notes:'',photo:null,color:'',created:Date.now()};
+  c.layers=c.layers||[];
+  const box=openSheet('combos',c.id);const touch=()=>save('combos',c);
+  const used=[...S.pieces.values()].filter(p=>(p.layers||[]).some(l=>l.combo===c.id));
+  box.innerHTML=`<div class="shd"><button id="cBack">← Done</button><input id="cName" placeholder="Combo name, e.g. Sage over cream" aria-label="Combo name"></div><div class="sbody">
+   <section class="sec2"><h2>Test tile</h2><div id="cTile"></div></section>
+   <section class="sec2"><h2>Layers</h2><p class="hint">In the order you apply them; layer 1 goes on first. Coverage runs from the top of the tile to the bottom. On a piece you can still adjust it.</p>
+    <div class="mapbox" id="cMap"></div><div id="cRows" style="display:grid;gap:10px;margin-top:10px"></div><button class="sec" id="cAdd" style="margin-top:10px">+ Add a glaze</button></section>
+   <label>Notes<textarea id="cNotes" placeholder="Best over texture, likes a hotter firing…"></textarea></label>
+   ${isNew?'':`<section class="sec2 used"><h2>Used on ${used.length} piece${used.length===1?'':'s'}</h2>${used.map(p=>`<a href="#" data-op="${esc(p.id)}">${esc(p.name||'Untitled')}</a>`).join(' · ')||'<p class="hint">Not used yet.</p>'}</section>`}
+   <section><button class="ghost danger" id="cDel">Delete combo</button></section></div>`;
+  const q=s=>box.querySelector(s);
+  q('#cName').value=c.name||'';q('#cName').oninput=e=>{c.name=e.target.value;touch()};
+  q('#cNotes').value=c.notes||'';q('#cNotes').oninput=e=>{c.notes=e.target.value;touch()};
+  tileWidget(q('#cTile'),c,touch,h=>{c.color=h;touch()});
+  const map=()=>{q('#cMap').innerHTML=mapSVG({kind:'tile',layers:c.layers.map(l=>({...l,x0:0,x1:100}))},{})};
+  const gl=()=>[...S.glazes.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  function rows(){q('#cRows').innerHTML=c.layers.map((l,i)=>`<div class="led" style="margin:0"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">${i+1}. ${esc(gName(l))}</b><button class="ar ghost" data-mv="-1" data-i="${i}" aria-label="Apply earlier" ${i?'':'disabled'}>↑</button><button class="ar ghost" data-mv="1" data-i="${i}" aria-label="Apply later" ${i<c.layers.length-1?'':'disabled'}>↓</button><button class="ghost danger" data-rm="${i}" aria-label="Remove">✕</button></div>
+    <div class="f2 f3"><label>Glaze<select data-i="${i}" data-k="glaze"><option value="">Choose…</option>${gl().map(g=>`<option value="${esc(g.id)}"${g.id===l.glaze?' selected':''}>${esc(g.name||'Unnamed')}</option>`).join('')}</select></label>
+    <label>Method<select data-i="${i}" data-k="method">${METHODS.map(m=>`<option${m===l.method?' selected':''}>${m}</option>`).join('')}</select></label>
+    <label>Coats<input type="number" min="1" max="9" inputmode="numeric" data-i="${i}" data-k="coats" value="${esc(l.coats||1)}"></label>
+    <label>Top edge %<input type="number" min="0" max="99" inputmode="numeric" data-i="${i}" data-k="y0" value="${esc(l.y0)}"></label>
+    <label>Bottom edge %<input type="number" min="1" max="100" inputmode="numeric" data-i="${i}" data-k="y1" value="${esc(l.y1)}"></label>
+    <label>Edge<select data-i="${i}" data-k="edge">${EDGES.map(([v,t])=>`<option value="${v}"${v===(l.edge||'clean')?' selected':''}>${t}</option>`).join('')}</select></label></div></div>`).join('');map()}
+  const upd=e=>{const t=e.target,k=t.dataset.k;if(!k)return;const l=c.layers[Number(t.dataset.i)];let v=t.value;
+    if(k==='coats')v=clamp(Number(v)||1,1,9);if(k==='y0'||k==='y1'){v=clamp(Number(v)||0,0,100);if(k==='y0'&&v>=l.y1)v=l.y1-1;if(k==='y1'&&v<=l.y0)v=l.y0+1}
+    l[k]=v;touch();map();if(k==='glaze')rows()};
+  q('#cRows').addEventListener('change',upd);q('#cRows').addEventListener('input',e=>{if(e.target.tagName==='INPUT')upd(e)});
+  q('#cRows').addEventListener('click',e=>{const m=e.target.closest('[data-mv]');if(m){const i=Number(m.dataset.i),j=i+Number(m.dataset.mv);[c.layers[i],c.layers[j]]=[c.layers[j],c.layers[i]];touch();rows()}
+    const r=e.target.closest('[data-rm]');if(r){c.layers.splice(Number(r.dataset.rm),1);touch();rows()}});
+  q('#cAdd').onclick=()=>{const last=c.layers[c.layers.length-1];c.layers.push({id:uid(),glaze:'',coats:1,method:last?.method||'Brush',y0:0,y1:last?Math.max(1,Math.round(last.y1/2)):100,edge:'clean'});touch();rows()};
+  rows();
+  q('#cBack').onclick=closeSheet;
+  box.querySelectorAll('[data-op]').forEach(a=>a.onclick=e=>{e.preventDefault();const pid=a.dataset.op;while(stack.length)closeSheet();openPiece(pid)});
+  q('#cDel').onclick=async()=>{if(await ask(`Delete the combo “${c.name||'unnamed'}”? Pieces keep their layers.`)){dropPhoto(c.photo);closeSheet();remove('combos',c.id)}};
+  if(isNew){touch();setTimeout(()=>q('#cName').focus(),50)}
+}
+function chooseCombo(p){return new Promise(res=>{
+  const ov=document.createElement('div');ov.className='sheet';ov.style.zIndex=55;let side=p.kind==='tile'?'out':'out';
+  const cs=[...S.combos.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  const sides=[['out','Outside'],['in','Inside'],...(p.niche?[['niche','Niche']]:[])];
+  ov.innerHTML=`<div class="sin" style="max-width:560px"><div class="shd"><button data-x>← Cancel</button><b style="font:600 20px Outfit,sans-serif">Add a combo</b></div><div class="sbody">${cs.length?`${p.kind==='tile'?'':`<div><label>Apply to</label><div class="seg" id="ccS">${sides.map(([v,t])=>`<button data-v="${v}" aria-pressed="${v==='out'}">${t}</button>`).join('')}</div></div>`}<div>${cs.map(c=>`<button class="row" data-c="${esc(c.id)}">${comboThumb(c)}<span class="tx"><b>${esc(c.name||'Unnamed combo')}</b><small>${esc(comboTxt(c))}</small></span></button>`).join('')}</div>`:'<p>No combos saved yet. Add them in the Glazes tab, or tap “Save as combo” on a piece that has the layers you want.</p>'}</div></div>`;
+  document.body.appendChild(ov);hydrate(ov);
+  const done=v=>{ov.remove();res(v)};
+  ov.addEventListener('click',e=>{if(e.target.closest('[data-x]'))return done(null);const s=e.target.closest('#ccS [data-v]');if(s){side=s.dataset.v;ov.querySelectorAll('#ccS button').forEach(b=>b.setAttribute('aria-pressed',b===s));return}
+    const c=e.target.closest('[data-c]');if(c)done({combo:S.combos.get(c.dataset.c),side})});
+})}
+
 /* ---------- glaze editor ---------- */
 function openGlaze(id){
   let g=id&&S.glazes.get(id);const isNew=!g;
@@ -546,6 +655,7 @@ function openGlaze(id){
   const combos={};used.forEach(p=>p.layers.forEach((l,i)=>{p.layers.forEach((o,j)=>{if(i===j||!overlaps(l,o,p))return;if(l.glaze===g.id&&o.glaze!==g.id){const key=(j<i?'over ':'under ')+gName(o);combos[key]=combos[key]||new Set();combos[key].add(p.id)}})}));
   box.innerHTML=`<div class="shd"><button id="gBack">← Done</button><input id="gName" placeholder="Glaze name" aria-label="Glaze name"></div><div class="sbody">
    <div class="f2"><label>Swatch colour<input type="color" id="gCol"></label><label>Type<select id="gKind">${GKINDS.map(k=>`<option>${k}</option>`).join('')}</select></label><label>Brand<input id="gBrand" placeholder="e.g. Amaco"></label><label>Code / line<input id="gCode" placeholder="e.g. PC-20"></label><label>Cone range<input id="gCone" placeholder="e.g. 5–6"></label></div>
+   <section class="sec2"><h2>Test tile</h2><div id="gTile"></div></section>
    <div><label>Fires best</label><div class="seg" id="gHeat">${[['cool','Cooler'],['std','Standard'],['hot','Hotter']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${(g.heat||'std')===v}">${t}</button>`).join('')}</div></div>
    <label>Heat notes<input id="gHeatN" placeholder="e.g. best at 2215° with a 15 min hold, runs above that"></label>
    <label>Notes<textarea id="gNotes" placeholder="Runs if over 3 coats, breaks brown over texture…"></textarea></label>
@@ -555,6 +665,7 @@ function openGlaze(id){
   const q=s=>box.querySelector(s);
   [['#gName','name'],['#gBrand','brand'],['#gCode','code'],['#gCone','cone'],['#gNotes','notes'],['#gHeatN','heatNote'],['#gCol','color']].forEach(([s,k])=>{const e=q(s);e.value=k==='color'?okColor(g[k]):(g[k]||'');e.addEventListener('input',()=>{g[k]=e.value;touch()})});
   q('#gHeat').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;g.heat=b.dataset.v;touch();q('#gHeat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};q('#gKind').value=g.kind||'Glaze';q('#gKind').onchange=e=>{g.kind=e.target.value;touch()};
+  tileWidget(q('#gTile'),g,touch,h=>{g.color=h;q('#gCol').value=h;touch()});
   q('#gBack').onclick=closeSheet;
   box.querySelectorAll('[data-op]').forEach(a=>a.onclick=e=>{e.preventDefault();const pid=a.dataset.op;closeSheet();openPiece(pid)});
   q('#gDel').onclick=async()=>{if(await ask(`Delete “${g.name||'this glaze'}”? Layers that use it keep their place but lose the name.`)){used.forEach(p=>{p.layers.forEach(l=>{if(l.glaze===g.id){l.glaze='';l.label=g.name;l.color=g.color}});save('pieces',p)});closeSheet();remove('glazes',g.id)}};
@@ -821,6 +932,8 @@ document.addEventListener('click',e=>{
   const f=e.target.closest('[data-firing]');if(f){openFiring(f.dataset.firing);return}
   if(e.target.closest('[data-new]'))openPiece(null);
   if(e.target.closest('[data-newglaze]'))openGlaze(null);
+  const cb=e.target.closest('[data-combo]');if(cb){openCombo(cb.dataset.combo);return}
+  if(e.target.closest('[data-newcombo]'))openCombo(null);
   if(e.target.closest('[data-newfiring]'))openFiring(null);
   const kb=e.target.closest('[data-kiln]');if(kb){openKiln(kb.dataset.kiln);return}
   if(e.target.closest('[data-newkiln]'))openKiln(null);
@@ -829,6 +942,7 @@ $('#newBtn').onclick=()=>{const v=view();if(v==='glazes')openGlaze(null);else if
 function restoreData(o){let n=0,ph=0;
   for(const c of Object.keys(S)){for(const x of Array.isArray(o[c])?o[c]:[]){if(!x||typeof x!=='object'||typeof x.id!=='string'||!/^[A-Za-z0-9_.~:@+-]{1,120}$/.test(x.id))continue;const y=JSON.parse(JSON.stringify(x));
     if(Array.isArray(y.photos)){const keep=y.photos.filter(p=>p&&(p.data||(!p.src&&typeof p.id==='string')));ph+=y.photos.length-keep.length;y.photos=keep}
+    if(y.photo&&y.photo.src&&!y.photo.data){y.photo=null;ph++}
     save(c,y);n++}}return{n,ph}}
 const b64blob=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})};
 const blob64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
@@ -836,7 +950,8 @@ async function* lines(file){const rd=file.stream().getReader(),d=new TextDecoder
 $('#saveBk').onclick=async()=>{const m=$('#copyMsg');m.textContent='Packing your log…';
   try{const data={};for(const c in S)data[c]=[...S[c].values()];
     const parts=['POTTERYLOG1\n',JSON.stringify(data)+'\n'];let n=0;
-    for(const p of S.pieces.values())for(const ph of p.photos||[]){if(ph.data)continue;const b=await tx('photos','readonly',st=>st.get(ph.id)).catch(()=>null);if(b){parts.push(ph.id+'\t'+await blob64(b)+'\n');n++;m.textContent=`Packing photo ${n}…`}}
+    const allPh=[...[...S.pieces.values()].flatMap(p=>p.photos||[]),...[...S.glazes.values(),...S.combos.values()].map(x=>x.photo).filter(Boolean)];
+    for(const ph of allPh){if(ph.data)continue;const b=await tx('photos','readonly',st=>st.get(ph.id)).catch(()=>null);if(b){parts.push(ph.id+'\t'+await blob64(b)+'\n');n++;m.textContent=`Packing photo ${n}…`}}
     const name=`pottery-log-backup-${today()}.txt`,file=new File(parts,name,{type:'text/plain'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){if(e&&e.name==='AbortError'){m.textContent='Backup not saved.';return}throw e}}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
