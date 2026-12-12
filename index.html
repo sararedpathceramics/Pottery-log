@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pottery log</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pottery log">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1d5d69">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f4ee,#111719);--card:light-dark(#fff,#1a2326);--ink:light-dark(#1b2a2e,#e9eeec);--mute:light-dark(#5d6b6e,#9fb0b1);--line:light-dark(#e2ddd2,#2c3a3d);--teal:light-dark(#1d5d69,#1f5662);--teal2:light-dark(#2e7d8b,#5fb3bf);--cel:light-dark(#cfe4e0,#24413f);--bee:#f4b400;--clay:light-dark(#e9e1d3,#3a3631);--danger:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Figtree,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:10px;padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--bee);outline-offset:2px}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+.pri{background:var(--bee);color:#1b1b1b;font-weight:600}
+.sec{background:var(--cel);color:var(--ink);font-weight:500}
+.ghost{border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--teal);color:#fff}
+.top{max-width:1240px;margin:auto;padding:14px 16px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(26px,5vw,36px);flex:1 1 auto}
+.top h1 span{color:var(--bee)}
+#saveState{font-size:13px;opacity:.85}
+.tabs{max-width:1240px;margin:auto;padding:8px 10px 0;display:flex;gap:2px}
+.tabs a{color:#fff;text-decoration:none;padding:12px 14px;border-radius:10px 10px 0 0;font-weight:600;opacity:.8;white-space:nowrap}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+header{padding-top:env(safe-area-inset-top)}
+body{padding-bottom:env(safe-area-inset-bottom)}
+#note{max-width:1240px;margin:10px auto 0;padding:0 16px;font-size:14px;color:var(--mute)}
+#note:empty{display:none}
+</style>
+<header>
+  <div class="top">
+    <h1>Pottery <span>log</span></h1>
+    <span id="saveState"></span>
+    <button class="pri" id="newBtn">+ New piece</button>
+  </div>
+  <nav class="tabs scroll" aria-label="Sections">
+    <a href="#pieces">Pieces</a><a href="#board">Stages</a><a href="#glazes">Glazes</a><a href="#firings">Firings</a>
+  </nav>
+</header>
+<p id="note">Loading your studio…</p>
+
+<style>
+main{max-width:1240px;margin:auto;padding:16px 16px 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;align-items:end}
+.bar>*{flex:1 1 160px}
+.bar>.grow{flex:3 1 240px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;min-height:0;width:100%}
+.pc .thumb{aspect-ratio:16/10;background:var(--clay);display:grid;place-items:center;overflow:hidden}
+.pc .thumb img{width:100%;height:100%;object-fit:cover}
+.pc .thumb svg{width:100%;height:100%}
+.pc .meta{padding:12px 14px 14px;display:grid;gap:6px}
+.pc h3{font-size:19px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.chip{background:var(--cel);border-radius:20px;padding:2px 10px}
+.chip.st{background:var(--teal);color:#fff}
+.dots{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.dot{width:14px;height:14px;border-radius:50%;border:1px solid #0003;display:inline-block;flex:none}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:28px;max-width:640px}
+.empty h2{font-size:26px;margin-bottom:8px}
+.row{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;text-align:left;margin-bottom:10px}
+.row .sw{width:40px;height:40px;border-radius:10px;flex:none;border:1px solid #0002}
+.row .tx{flex:1}
+.row b{font-family:Outfit,sans-serif;font-size:18px;font-weight:600;display:block}
+.row small{color:var(--mute);font-size:14px}
+.board{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
+.col{flex:0 0 min(78vw,250px);scroll-snap-align:start;background:light-dark(#efe9de,#172023);border-radius:14px;padding:10px}
+.col h3{font-size:16px;padding:6px 4px 10px;display:flex;justify-content:space-between}
+.bc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.bc b{display:block;cursor:pointer}
+.bc small{color:var(--mute);display:block;font-size:13px}
+.bc button{min-height:36px;margin-top:6px;font-size:14px;padding:0 10px}
+.sample{font-size:13px;color:var(--mute);margin:-6px 0 12px}
+footer{max-width:1240px;margin:auto;padding:0 16px 40px;color:var(--mute);font-size:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+<main id="view"></main>
+<footer><button class="pri" id="saveBk">Save backup</button><button class="ghost" id="restBtn">Restore</button><span id="copyMsg"></span><span id="useMsg"></span></footer>
+<style>#rest{position:fixed;inset:0;z-index:50;background:#0008;display:grid;place-items:center;padding:16px}#rest[hidden]{display:none}</style><div id="rest" hidden><div role="dialog" aria-modal="true" aria-labelledby="restH" style="background:var(--bg);border-radius:16px;padding:20px;max-width:520px;width:100%;display:grid;gap:12px"><h2 id="restH" style="font-size:22px">Restore from backup</h2><p style="margin:0;font-size:15px">Choose a backup file saved from this app. Items with the same id are replaced; nothing else is removed.</p><div class="up"><label class="pri" for="restF">Choose backup file</label><input type="file" id="restF" accept=".txt,.json,text/plain,application/json"></div><details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Moving from the Claude version? Paste its backup here</summary><textarea id="restT" style="min-height:140px;margin-top:6px" aria-label="Backup text"></textarea><button class="sec" id="restYes" style="margin-top:8px">Restore pasted text</button></details><p id="restMsg" style="margin:0;font-size:14px;color:var(--mute)"></p><nav style="display:flex;gap:8px;justify-content:flex-end"><button class="ghost" id="restNo">Close</button></nav></div></div>
+
+<style>
+.sheet{position:fixed;inset:0;background:#0007;z-index:20;display:flex;justify-content:center;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sin{background:var(--bg);width:100%;max-width:900px;height:100%;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+@media(min-width:900px){.sheet{align-items:center}.sin{height:94dvh;border-radius:18px}}
+.shd{position:sticky;top:0;z-index:2;background:var(--teal);color:#fff;display:flex;gap:8px;align-items:center;padding:8px 10px}
+.shd input{background:transparent;border:0;color:#fff;font:600 22px Outfit,sans-serif;padding:6px}
+.shd input::placeholder{color:#fffa}
+.shd button{color:#fff}
+.sbody{padding:16px;display:grid;gap:22px}
+.sec2 h2{font-size:22px;margin-bottom:10px}
+.sec2 .hint{font-size:14px;color:var(--mute);margin:-4px 0 10px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.stg{display:grid;gap:6px}
+.stg .s{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 8px}
+.stg .s button{flex:1;text-align:left;display:flex;gap:10px;align-items:center;padding:0 4px}
+.tick{width:24px;height:24px;border-radius:50%;border:2px solid var(--teal2);display:grid;place-items:center;flex:none;font-size:14px}
+.s.on .tick{background:var(--teal2);color:#fff}
+.stg input{width:auto;max-width:170px;min-height:38px;padding:6px 8px}
+.mapbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+.mapbox svg{width:100%;height:auto;display:block;touch-action:auto}
+.mapbox.draw svg{touch-action:none;cursor:crosshair}
+.maptools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.maptools button[aria-pressed=true]{background:var(--teal);color:#fff}
+.ll{display:grid;gap:6px;margin-top:12px}
+.li{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 4px 2px 10px}
+.li.sel{border-color:var(--teal2);box-shadow:0 0 0 2px var(--teal2)}
+.li .nm{flex:1;text-align:left;padding:0 4px}
+.li .ar{padding:0 10px;min-width:40px}
+.led{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px;margin-top:12px}
+.rng{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px}
+.rng input{padding:0;min-height:32px;border:0;background:none}
+.coats{display:flex;align-items:center;gap:6px}
+.coats button{border:1px solid var(--line);width:44px;padding:0;font-size:20px}
+.coats output{font:600 20px Outfit;min-width:2em;text-align:center}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);min-height:40px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.summ{background:var(--cel);border-radius:14px;padding:12px 14px;font-size:15px}
+.summ ol{margin:0;padding-left:1.3em}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.ph button{padding:0;aspect-ratio:1;overflow:hidden;position:relative;border-radius:12px;background:var(--clay)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph span{position:absolute;left:4px;bottom:4px;background:#000a;color:#fff;font-size:12px;border-radius:6px;padding:1px 6px}
+.up{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.up label.pri{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:#1b1b1b;font-size:16px;cursor:pointer}
+.up input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.peek{font-size:14px;color:var(--mute);margin-top:6px}
+.danger{color:var(--danger)}
+table.segs{width:100%;border-collapse:collapse}
+.segs td,.segs th{padding:4px;text-align:left;font-size:13px;color:var(--mute);font-weight:500}
+.segs input{min-height:40px;padding:6px 8px}
+.fch{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.fch svg{width:100%;height:220px;display:block}
+.used a{color:var(--teal2)}
+main .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.kc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.kc h2{font-size:24px}.kc p{margin:0}
+.kch{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{justify-self:start;border-radius:20px;padding:4px 12px;font-weight:600;font-size:15px}
+.lct{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}
+.lcb{height:10px;background:var(--clay);border-radius:6px;overflow:hidden;margin-top:4px}.lcb i{display:block;height:100%}
+.sig{margin:0;padding-left:1.2em;font-size:15px}
+.sugg{background:var(--cel);border-radius:14px;padding:12px 14px;font-size:15px}
+.sugg ul{margin:6px 0 8px;padding-left:1.2em}.sugg li{margin-bottom:4px}
+.hist tr[data-firing]{cursor:pointer}.hist td{color:var(--ink);font-size:14px;white-space:nowrap}
+.up input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+#lb{position:fixed;inset:0;z-index:40;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+#lb[hidden]{display:none}
+#lb img{max-width:100%;max-height:72dvh;border-radius:10px}
+#lb .lbb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#lb select{width:auto}
+#lb button{background:#fff2;color:#fff}
+#ask{position:fixed;inset:0;z-index:50;background:#0008;display:grid;place-items:center;padding:16px}
+#ask[hidden]{display:none}
+#ask div{background:var(--bg);border-radius:16px;padding:20px;max-width:380px;display:grid;gap:14px}
+#ask p{margin:0}
+#ask nav{display:flex;gap:8px;justify-content:flex-end}
+</style>
+<div id="lb" hidden><img alt="Piece photo" id="lbImg"><div class="lbb"><select id="lbStage" aria-label="Stage of this photo"></select><button id="lbDel">Delete photo</button><button id="lbClose">Close</button></div></div>
+<div id="ask" hidden><div role="dialog" aria-modal="true"><p id="askT"></p><nav><button class="ghost" id="askNo">Cancel</button><button class="pri" id="askYes">Delete</button></nav></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#9a9a9a';
+
+const STAGES=[['made','Made (thrown / built)'],['trimmed','Trimmed'],['attached','Handles & add-ons'],['dry','Bone dry'],['bisqued','Bisque fired'],['glazed','Glazed'],['fired','Glaze fired'],['done','Finished']];
+const SHORT={planned:'Planned',made:'Made',trimmed:'Trimmed',attached:'Add-ons',dry:'Bone dry',bisqued:'Bisqued',glazed:'Glazed',fired:'Glaze fired',done:'Finished'};
+const METHODS=['Brush','Dip','Pour','Spray','Sponge','Trail','Wax resist','Wipe back'];
+const EDGES=[['clean','Clean line'],['wavy','Wavy / dip line'],['drip','Drips'],['feather','Feathered']];
+const GKINDS=['Glaze','Underglaze','Wax / resist','Slip','Stain / oxide','Other'];
+const FTYPES=['Glaze','Bisque','Test','Other'];
+
+const S={pieces:new Map(),glazes:new Map(),firings:new Map(),kilns:new Map()};const NC=Object.keys(S).length;
+let idb=null;
+const timers={},chains={},openIds=new Set();
+let pendingCount=0;
+
+/* ---------- storage: everything lives in this phone's IndexedDB ---------- */
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('pottery-log',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('items');d.createObjectStore('photos')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function tx(store,mode,fn){return new Promise((res,rej)=>{const t=idb.transaction(store,mode);const req=fn(t.objectStore(store));let out;if(req)req.onsuccess=()=>{out=req.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+function setState(t){$('#saveState').textContent=t}
+function save(col,obj){
+  obj.updated=Date.now();S[col].set(obj.id,obj);renderSoon();
+  const k=col+'/'+obj.id;clearTimeout(timers[k]);
+  if(!timers[k])pendingCount++;
+  setState('Saving…');
+  timers[k]=setTimeout(()=>{delete timers[k];flush(col,obj.id)},400);
+}
+function flush(col,id){
+  const k=col+'/'+id;
+  chains[k]=(chains[k]||Promise.resolve()).then(async()=>{
+    const o=S[col].get(id);
+    try{if(!idb)throw 0;
+      if(o)await tx('items','readwrite',st=>st.put(JSON.parse(JSON.stringify(o)),k));else await tx('items','readwrite',st=>st.delete(k));
+      pendingCount=Math.max(0,pendingCount-1);if(!pendingCount)setState('Saved');
+    }catch(e){pendingCount=Math.max(0,pendingCount-1);setState(e&&e.name==='QuotaExceededError'?'Phone storage full: not saved':'Not saved')}
+  });
+}
+function remove(col,id){S[col].delete(id);const k=col+'/'+id;clearTimeout(timers[k]);if(timers[k]){delete timers[k];pendingCount=Math.max(0,pendingCount-1)}pendingCount++;flush(col,id);renderSoon()}
+const purl=new Map();
+async function photoURL(id){let u=purl.get(id);if(u)return u;const b=await tx('photos','readonly',st=>st.get(id)).catch(()=>null);if(!b)return'';u=URL.createObjectURL(b);purl.set(id,u);return u}
+function photoImg(ph,extra){return ph.data?`<img alt="" ${extra||''} src="${esc(ph.data)}">`:`<img alt="" ${extra||''} data-pid="${esc(ph.id)}">`}
+function hydrate(root){(root||document).querySelectorAll('img[data-pid]:not([src])').forEach(async img=>{const u=await photoURL(img.dataset.pid);if(u)img.src=u})}
+function delPhoto(ph){if(ph&&!ph.data&&idb){tx('photos','readwrite',st=>st.delete(ph.id)).catch(()=>{});const u=purl.get(ph.id);if(u){URL.revokeObjectURL(u);purl.delete(ph.id)}}}
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function backupNote(){
+  const last=Number(lsGet('pl-lastBackup')||0),n=S.pieces.size+S.firings.size;
+  if(!standalone())return'Add this to your Home Screen (Share → Add to Home Screen) and always open it from there. Safari can clear website data, but not Home Screen apps.';
+  if(n&&(!last||Date.now()-last>14*864e5))return(last?`Last backup ${Math.round((Date.now()-last)/864e5)} days ago.`:'No backup saved yet.')+' Tap Save backup at the bottom of the page.';
+  return'';
+}
+async function diskUse(){try{const e=await navigator.storage.estimate();$('#useMsg').textContent=`Using ${(e.usage/1048576).toFixed(e.usage<10485760?1:0)} MB on this phone.`}catch(e){}}
+async function boot(){
+  try{idb=await idbOpen()}catch(e){$('#note').textContent='This browser won’t let the app save. If Private Browsing is on, turn it off.';route();return}
+  try{const keys=await tx('items','readonly',st=>st.getAllKeys()),vals=await tx('items','readonly',st=>st.getAll());
+    keys.forEach((k,i)=>{const j=k.indexOf('/'),c=k.slice(0,j),id=k.slice(j+1);if(S[c]&&vals[i])S[c].set(id,vals[i])})}catch(e){}
+  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  $('#note').textContent=backupNote();setState('');route();diskUse();
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+/* ---------- helpers ---------- */
+const glazeOf=l=>S.glazes.get(l.glaze);
+const gName=l=>(glazeOf(l)?.name)||l.label||'Unnamed glaze';
+const gColor=l=>okColor(glazeOf(l)?.color||l.color);
+const isWax=l=>l.method==='Wax resist'||glazeOf(l)?.kind==='Wax / resist';
+function stageOf(p){let k='planned';for(const[s]of STAGES)if(p.stages&&p.stages[s])k=s;return k}
+function stageDate(p){const k=stageOf(p);return p.stages?.[k]||''}
+function rangeTxt(a,b,tile){a=Math.round(a);b=Math.round(b);if(a<=0&&b>=100)return tile?'full height':'top to foot';if(a<=0)return'top '+b+'%';if(b>=100)return(tile?'bottom ':'bottom ')+(100-a)+'%';return a+'–'+b+'% down'}
+function sideTxt(l,p){if(p.kind==='tile')return'';return{out:'outside',in:'inside',both:'inside + outside',niche:'niche'}[l.side||'out']+' '}
+function overlaps(a,b,p){if(p.kind!=='tile'){const sa=a.side||'out',sb=b.side||'out';if(!(sa===sb||(sa==='both'&&sb!=='niche')||(sb==='both'&&sa!=='niche')))return false}
+  return a.y0<b.y1&&b.y0<a.y1&&a.x0<b.x1&&b.x0<a.x1}
+function layerLine(l,i,p){
+  const tile=p.kind==='tile';
+  let t=`${gName(l)} ×${l.coats||1}`+(l.method?`, ${l.method.toLowerCase()}`:'')+` · ${sideTxt(l,p)}${rangeTxt(l.y0,l.y1,tile)}`;
+  if(l.x0>0||l.x1<100)t+=`, ${Math.round(l.x0)}–${Math.round(l.x1)}% ${tile?'across':'around'}`;
+  const under=p.layers.slice(0,i).filter(o=>overlaps(o,l,p)).map(gName);
+  if(under.length)t+=` — over ${[...new Set(under)].join(' + ')}`;
+  if(l.note)t+=` (${l.note})`;
+  return t;
+}
+
+/* ---------- glaze map SVG ---------- */
+function panels(p){if(p.kind==='tile')return[{side:'face',x:8,y:24,w:284,h:140,label:'Tile face'}];
+  if(p.niche)return[{side:'out',x:8,y:24,w:146,h:140,label:'Outside · handle at edges'},{side:'niche',x:164,y:40,w:74,h:110,label:'Niche',egg:1},{side:'in',x:248,y:24,w:44,h:140,label:'Inside'}];
+  return[{side:'out',x:8,y:24,w:192,h:140,label:'Outside · unrolled, handle at edges'},{side:'in',x:214,y:24,w:78,h:140,label:'Inside'}]}
+function eggPath(x,y,w,h){const cx=x+w/2,cy=y+h/2,a=w/2,b=h/2;let d='';for(let i=0;i<=60;i++){const t=2*Math.PI*i/60;let px=Math.cos(t)*a,py=Math.sin(t)*b;if(py<0)px*=1-.2*(-py/b);d+=(i?'L':'M')+(cx+px).toFixed(1)+','+(cy+py).toFixed(1)}return d+'Z'}
+function onSide(s,panel){s=s||'out';return s===panel||(s==='both'&&(panel==='out'||panel==='in'))}
+function layerPath(l,P){
+  const x=P.x+P.w*l.x0/100,x2=P.x+P.w*l.x1/100,y=P.y+P.h*l.y0/100,y2=P.y+P.h*l.y1/100;
+  if(l.edge==='wavy'&&l.y1<100){let d=`M${x},${y}H${x2}V${y2}`;const n=Math.max(2,Math.round((x2-x)/14));for(let i=1;i<=n;i++){const xa=x2-(x2-x)*(i-.5)/n,xb=x2-(x2-x)*i/n;d+=`Q${xa},${y2+(i%2?5:-5)} ${xb},${y2}`}return d+'Z'}
+  if(l.edge==='drip'&&l.y1<100){let d=`M${x},${y}H${x2}V${y2}`;const n=Math.max(2,Math.round((x2-x)/16));for(let i=0;i<n;i++){const cx=x2-(x2-x)*(i+.5)/n,len=6+((i*7)%3)*4;d+=`L${cx+3},${y2}L${cx+2},${y2+len}Q${cx},${y2+len+4} ${cx-2},${y2+len}L${cx-3},${y2}`}return d+`L${x},${y2}Z`}
+  return`M${x},${y}H${x2}V${y2}H${x}Z`;
+}
+function mapSVG(p,o={}){
+  const P=panels(p);let defs='<pattern id="wax" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d9c79a" opacity=".35"/><line x1="0" y1="0" x2="0" y2="6" stroke="#8a6d2f" stroke-width="1.6"/></pattern>';
+  let body='',badges=[],placed=[];
+  P.forEach((Q,qi)=>{
+    const shape=Q.egg?`<path d="${eggPath(Q.x,Q.y,Q.w,Q.h)}"`:`<rect x="${Q.x}" y="${Q.y}" width="${Q.w}" height="${Q.h}" rx="7"`;
+    defs+=`<clipPath id="c${qi}">${shape}/></clipPath>`;
+    body+=`<text x="${Q.x}" y="${Q.y-8}" font-size="10" fill="currentColor" opacity=".7">${esc(Q.label)}</text>`;
+    body+=`${shape} class="pan" data-side="${Q.side}" fill="var(--clay)" stroke="currentColor" stroke-opacity=".25"/>`;
+    if(Q.side==='out'&&p.niche)body+=`<path d="${eggPath(Q.x+Q.w*.4,Q.y+Q.h*.3,Q.w*.2,Q.h*.48)}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/>`;
+    if(Q.side==='out')body+=`<line x1="${Q.x+Q.w/2}" y1="${Q.y+Q.h}" x2="${Q.x+Q.w/2}" y2="${Q.y+Q.h+5}" stroke="currentColor" opacity=".5"/><text x="${Q.x+Q.w/2}" y="${Q.y+Q.h+15}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".6">front</text>`;
+    body+=`<g clip-path="url(#c${qi})">`;
+    p.layers.forEach((l,i)=>{
+      if(Q.side!=='face'&&!onSide(l.side,Q.side))return;
+      const col=gColor(l),op=clamp(.42+.14*(l.coats||1),.4,.95),sel=o.sel===l.id;
+      const fid='f'+qi+'_'+i;
+      let fill=col;
+      if(l.edge==='feather'){defs+=`<linearGradient id="${fid}" x1="0" y1="${Q.y+Q.h*l.y0/100}" x2="0" y2="${Q.y+Q.h*l.y1/100}" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`;fill=`url(#${fid})`}
+      const d=layerPath(l,Q);
+      body+=`<path data-l="${esc(l.id)}" d="${d}" fill="${isWax(l)?'url(#wax)':fill}" fill-opacity="${isWax(l)?1:op}" stroke="${sel?'var(--bee)':col}" stroke-width="${sel?2.5:.8}" stroke-opacity="${sel?1:.8}"/>`;
+      let bx=Q.x+Q.w*(l.x0+l.x1)/200,by=Q.y+Q.h*(l.y0+l.y1)/200;
+      for(let t=0;t<6&&placed.some(q=>Math.abs(q[0]-bx)<20&&Math.abs(q[1]-by)<16);t++)by+=16;
+      by=clamp(by,Q.y+9,Q.y+Q.h-9);placed.push([bx,by]);
+      badges.push(`<g data-l="${esc(l.id)}" pointer-events="${o.small?'none':'auto'}"><circle cx="${bx}" cy="${by}" r="8" fill="${sel?'var(--bee)':'#fff'}" stroke="#1b2a2e" stroke-width=".8"/><text x="${bx}" y="${by+3.4}" font-size="9.5" font-weight="700" text-anchor="middle" fill="#1b2a2e">${i+1}</text><text x="${bx+11}" y="${by+3.4}" font-size="9" font-weight="700" fill="#1b2a2e" stroke="#fff" stroke-width="2.4" paint-order="stroke">×${l.coats||1}</text></g>`);
+    });
+    body+='</g>';
+  });
+  return`<svg viewBox="0 0 300 186" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Glaze map"><defs>${defs}</defs>${body}${o.small?'':badges.join('')}</svg>`;
+}
+
+/* ---------- list views ---------- */
+let rq=0;function renderSoon(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
+const F={q:'',stage:'',coll:'',bcoll:''};
+function collections(){return[...new Set([...S.pieces.values()].map(p=>p.collection).filter(Boolean))].sort()}
+function view(){const h=location.hash.slice(1);return['pieces','board','glazes','firings'].includes(h)?h:'pieces'}
+function route(){document.querySelectorAll('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+view())a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  const v=view();$('#newBtn').textContent=v==='glazes'?'+ New glaze':v==='firings'?'+ New firing':'+ New piece';
+  $('#view').innerHTML='';render()}
+function opts(list,val,blank){return(blank!=null?`<option value="">${esc(blank)}</option>`:'')+list.map(([v,t])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(t)}</option>`).join('')}
+
+function render(){render0();hydrate($('#view'))}
+function render0(){
+  const v=view(),el=$('#view');
+  if(v==='pieces'){
+    if(!el.querySelector('#plist')){el.innerHTML=`<div class="bar"><label class="grow">Search<input id="fq" type="search" placeholder="Name, glaze, clay, notes"></label><label>Stage<select id="fs"></select></label><label>Collection<select id="fc"></select></label></div><div id="plist"></div>`;
+      $('#fq').value=F.q;$('#fq').oninput=e=>{F.q=e.target.value;render()};$('#fs').onchange=e=>{F.stage=e.target.value;render()};$('#fc').onchange=e=>{F.coll=e.target.value;render()}}
+    $('#fs').innerHTML=opts([['planned','Planned'],...STAGES.map(([k])=>[k,SHORT[k]])],F.stage,'Any stage');
+    $('#fc').innerHTML=opts(collections().map(c=>[c,c]),F.coll,'All collections');
+    const q=F.q.toLowerCase();
+    const list=[...S.pieces.values()].filter(p=>(!F.stage||stageOf(p)===F.stage)&&(!F.coll||p.collection===F.coll)&&(!q||[p.name,p.form,p.clay,p.collection,p.notes,p.result,...(p.layers||[]).map(gName)].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.updated||0)-(a.updated||0));
+    $('#plist').innerHTML=S.pieces.size===0?`<div class="empty"><h2>Log your first piece</h2><p>Each piece gets a glaze map: draw where every glaze goes on the outside and inside, set the coats, and keep the layers in the order you applied them. Add the firing, stage dates and photos as you go.</p><button class="pri" data-new>+ New piece</button></div>`:
+      list.length?`<div class="grid">${list.map(card).join('')}</div>`:'<p>No pieces match.</p>';
+  }else if(v==='board'){
+    const cs=collections();const ps=[...S.pieces.values()].filter(p=>!F.bcoll||p.collection===F.bcoll);
+    const cols=[['planned','Planned'],...STAGES.map(([k])=>[k,SHORT[k]])];
+    el.innerHTML=`<div class="bar"><label>Collection<select id="bc">${opts(cs.map(c=>[c,c]),F.bcoll,'All pieces')}</select></label></div><div class="board">${cols.map(([k,t])=>{const items=ps.filter(p=>stageOf(p)===k);return`<section class="col"><h3><span>${esc(t)}</span><span>${items.length}</span></h3>${items.map(p=>{const ni=k==='planned'?0:STAGES.findIndex(s=>s[0]===k)+1;const nx=STAGES[ni];return`<div class="bc"><b data-open="${esc(p.id)}">${esc(p.name||'Untitled')}</b><small>${esc([p.form,p.collection].filter(Boolean).join(' · '))}${stageDate(p)?' · since '+esc(fmtD(stageDate(p))):''}</small>${nx?`<button class="sec" data-adv="${esc(p.id)}">→ ${esc(SHORT[nx[0]])}</button>`:''}</div>`}).join('')}</section>`}).join('')}</div>`;
+    $('#bc').onchange=e=>{F.bcoll=e.target.value;render()};
+  }else if(v==='glazes'){
+    const use=usage();
+    const gl=[...S.glazes.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    el.innerHTML=gl.length?gl.map(g=>`<button class="row" data-glaze="${esc(g.id)}"><span class="sw" style="background:${okColor(g.color)}"></span><span class="tx"><b>${esc(g.name||'Unnamed')}</b><small>${esc([g.brand,g.code,g.kind,g.cone?'cone '+g.cone:'',g.heat==='hot'?'fires best hotter':g.heat==='cool'?'fires best cooler':''].filter(Boolean).join(' · '))}</small></span><small>${use[g.id]||0} piece${use[g.id]===1?'':'s'}</small></button>`).join(''):`<div class="empty"><h2>Your glaze shelf</h2><p>Add each glaze, underglaze and wax you use, with a swatch colour. They show up in every glaze map, and each glaze lists the pieces and combinations it has been used in.</p><button class="pri" data-newglaze>+ New glaze</button></div>`;
+  }else{
+    const fl=[...S.firings.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+    const ks=[...S.kilns.values()];
+    el.innerHTML=`<div class="kgrid">${ks.map(k=>kilnCard(k)).join('')}${ks.length?'':`<div class="kc"><h2>Your kiln</h2><p>Add your kiln to track how worn the elements and thermocouple are, log resistance readings, and get a suggested peak and hold for each glaze firing based on what came out right before at the same element age.</p><button class="pri" data-newkiln>+ Add kiln</button></div>`}</div>
+    <div class="bar" style="margin-top:18px"><div class="up"><button class="sec" data-newfiring>+ New firing</button><label class="sec" for="impIn" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:var(--ink);font-size:16px;cursor:pointer">Import kiln logs</label><input type="file" id="impIn" accept=".csv,.txt,.tsv,text/csv,text/plain" multiple>${ks.length?'<button class="ghost" data-newkiln>+ Another kiln</button>':''}<span class="peek" id="impMsg">${esc(F.imp||'')}</span></div></div>`+
+    (fl.length?fl.map(f=>{const n=[...S.pieces.values()].filter(p=>p.bisque===f.id||p.glazeF===f.id).length;const pk=peak(f)||(f.log&&f.log.peak)||'';const k=S.kilns.get(f.kilnId);const ag=k?ageOf(k,'elements',f):null;return`<button class="row" data-firing="${esc(f.id)}"><span class="sw" style="background:${f.type==='Bisque'?'#d9b48f':f.type==='Glaze'?'var(--teal2)':'var(--bee)'}"></span><span class="tx"><b>${esc(fmtD(f.date)||'No date')} · ${esc(f.type||'')}${f.cone?' · cone '+esc(f.cone):''}</b><small>${esc([f.program,k?k.name:f.kiln,pk?pk+'°'+(f.unit||'F')+' peak':'',topHold(f)?topHold(f)+' min hold':'',ag?'element firing '+ag:'',f.log?'log':''].filter(Boolean).join(' · '))}</small>${(k&&devOf(k,f)!=null)||f.res?`<br>${resChip(k||{},f)}`:''}</span><small>${n} piece${n===1?'':'s'}</small></button>`}).join(''):`<div class="empty"><h2>Firing log</h2><p>Record each custom kiln program as segments of ramp rate, target and hold, or import the logs your kiln exports. The page draws the curve and totals the time, and you can duplicate a firing to reuse its schedule.</p></div>`);
+    const ii=$('#impIn');if(ii)ii.onchange=e=>{const fs=[...e.target.files];e.target.value='';importLogs(fs)};
+  }
+}
+function card(p){
+  const ph=(p.photos||[])[0];const st=stageOf(p);
+  const gl=[...new Map((p.layers||[]).map(l=>[gName(l),gColor(l)])).entries()];
+  return`<button class="pc" data-open="${esc(p.id)}"><div class="thumb">${ph?photoImg(ph):mapSVG(p,{small:1})}</div><div class="meta"><h3>${esc(p.name||'Untitled')}${p.fav?' <span style="color:var(--bee)">★</span>':''}</h3><div class="chips"><span class="chip st">${esc(SHORT[st])}</span>${p.form?`<span class="chip">${esc(p.form)}</span>`:''}${p.collection?`<span class="chip">${esc(p.collection)}</span>`:''}</div>${gl.length?`<div class="dots">${gl.map(([n,c])=>`<span class="dot" style="background:${c}"></span>${esc(n)}`).join(' ')}</div>`:''}</div></button>`;
+}
+function usage(){const u={};for(const p of S.pieces.values())for(const id of new Set((p.layers||[]).map(l=>l.glaze).filter(Boolean)))u[id]=(u[id]||0)+1;return u}
+
+/* ---------- confirm ---------- */
+function ask(t,yes='Delete'){return new Promise(r=>{$('#askT').textContent=t;$('#askYes').textContent=yes;$('#ask').hidden=false;$('#askYes').focus();const done=v=>{$('#ask').hidden=true;r(v)};$('#askYes').onclick=()=>done(true);$('#askNo').onclick=()=>done(false)})}
+
+/* ---------- sheets ---------- */
+const stack=[];
+function openSheet(kind,id,extra){
+  const el=document.createElement('div');el.className='sheet';el.style.zIndex=20+stack.length;el.innerHTML='<div class="sin"></div>';document.body.appendChild(el);
+  stack.push({kind,id,el,extra});openIds.add(kind+'/'+id);document.body.style.overflow='hidden';
+  return el.firstChild;
+}
+function closeSheet(){
+  const t=stack.pop();if(!t)return;openIds.delete(t.kind+'/'+t.id);
+  const k=t.kind+'/'+t.id;if(timers[k]){clearTimeout(timers[k]);delete timers[k];flush(t.kind,t.id)}
+  t.el.remove();
+  if(!stack.length)document.body.style.overflow='';
+  if(t.extra&&t.extra.onClose)t.extra.onClose(t.id);
+  const top=stack[stack.length-1];if(top&&top.kind==='firings'&&firingUI){firingUI.kopts();firingUI.sug()}
+  renderSoon();
+}
+function refreshOpen(){if(stack.length&&stack[0].kind==='pieces'&&pieceUI)pieceUI.fillSelects()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#lb').hidden)$('#lb').hidden=true;else if($('#ask').hidden)closeSheet()}});
+
+/* ---------- piece editor ---------- */
+let pieceUI=null;
+function openPiece(id){
+  let p=id&&S.pieces.get(id);
+  if(!p)p={id:uid(),name:'',kind:'vessel',form:'Mug',clay:'',collection:'',stages:{},layers:[],photos:[],bisque:'',glazeF:'',notes:'',result:'',fav:false,created:Date.now()};
+  p.layers=p.layers||[];p.photos=p.photos||[];p.stages=p.stages||{};
+  const box=openSheet('pieces',p.id);
+  let sel=p.layers[0]?.id||null,draw=false;
+  const touch=()=>save('pieces',p);
+  box.innerHTML=`<div class="shd"><button id="pBack" aria-label="Close">← Done</button><input id="pName" placeholder="Name this piece" aria-label="Piece name"><button id="pFav" aria-label="Favourite combo" aria-pressed="false">☆</button></div>
+  <div class="sbody">
+   <section class="sec2"><div class="f2">
+    <label>Type<select id="pKind"><option value="vessel">Vessel (inside + outside)</option><option value="tile">Test tile / flat</option></select></label>
+    <label>Form<input id="pForm" list="formsL" placeholder="Mug, bowl, vase…"></label>
+    <label>Clay body<input id="pClay" list="clayL" placeholder="e.g. speckled buff"></label>
+    <label>Collection<input id="pColl" list="collL" placeholder="e.g. Spring bees"></label>
+   </div><label id="nicheRow" style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:16px;color:var(--ink)"><input type="checkbox" id="pNiche" style="width:24px;min-height:24px;margin:0"> Has a niche (egg cut-out) with its own glaze</label><datalist id="formsL">${['Mug','Bowl','Plate','Vase','Cup','Planter','Jar','Pitcher','Test tile'].map(x=>`<option value="${x}">`).join('')}</datalist><datalist id="clayL"></datalist><datalist id="collL"></datalist></section>
+
+   <section class="sec2"><h2>Glaze map</h2><p class="hint" id="mapHint"></p>
+    <div class="mapbox" id="mapBox"><div id="mapSvg"></div>
+     <div class="maptools"><button class="pri" id="addL">+ Add layer</button><button class="ghost" id="drawL" aria-pressed="false">Draw a zone</button></div></div>
+    <div class="ll" id="lList"></div>
+    <div id="lEd"></div>
+    <div class="summ" id="summ" style="margin-top:12px"></div>
+   </section>
+
+   <section class="sec2"><h2>Stages</h2><p class="hint">Tap a stage to stamp today’s date; change the date if it was earlier.</p><div class="stg" id="stg"></div></section>
+
+   <section class="sec2"><h2>Firings</h2><div class="f2">
+    <label>Bisque firing<select id="pBis"></select></label>
+    <label>Glaze firing<select id="pGf"></select></label></div><div class="peek" id="fPeek"></div></section>
+
+   <section class="sec2"><h2>Photos</h2><div class="up"><label class="pri" for="phIn">+ Add photos</label><input type="file" id="phIn" accept="image/*" multiple><label style="display:flex;gap:6px;align-items:center">Tag as<select id="phStage" style="width:auto;margin:0"></select></label><span id="phMsg" class="peek"></span></div><div class="ph" id="phs" style="margin-top:10px"></div></section>
+
+   <section class="sec2"><h2>Notes</h2><div class="f2">
+    <label>Process notes<textarea id="pNotes" placeholder="Thickness, drying time, what went where"></textarea></label>
+    <label>Result · what I’d change<textarea id="pRes" placeholder="How the combo came out"></textarea></label></div></section>
+   <section><button class="ghost danger" id="pDel">Delete piece</button></section>
+  </div>`;
+  const q=s=>box.querySelector(s);
+  const bindIn=(sel,key)=>{const e=q(sel);e.value=p[key]||'';e.addEventListener('input',()=>{p[key]=e.value;touch()})};
+  bindIn('#pName','name');bindIn('#pForm','form');bindIn('#pClay','clay');bindIn('#pColl','collection');bindIn('#pNotes','notes');bindIn('#pRes','result');
+  q('#clayL').innerHTML=[...new Set([...S.pieces.values()].map(x=>x.clay).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
+  q('#collL').innerHTML=collections().map(x=>`<option value="${esc(x)}">`).join('');
+  const kindEl=q('#pKind'),nEl=q('#pNiche');const nShow=()=>{q('#nicheRow').style.display=p.kind==='tile'?'none':'flex'};nEl.checked=!!p.niche;nShow();kindEl.value=p.kind||'vessel';kindEl.onchange=()=>{p.kind=kindEl.value;nShow();touch();refreshMap();buildEd()};nEl.onchange=()=>{p.niche=nEl.checked;if(!p.niche)p.layers.forEach(l=>{if(l.side==='niche')l.side='out'});touch();refreshMap();buildEd()};
+  const favEl=q('#pFav');const favSet=()=>{favEl.textContent=p.fav?'★':'☆';favEl.style.color=p.fav?'var(--bee)':'';favEl.setAttribute('aria-pressed',!!p.fav)};favSet();favEl.onclick=()=>{p.fav=!p.fav;favSet();touch()};
+  q('#pBack').onclick=closeSheet;
+  q('#pDel').onclick=async()=>{if(await ask(`Delete “${p.name||'this piece'}” and its glaze map? Its photos are deleted too.`)){p.photos.forEach(delPhoto);closeSheet();remove('pieces',p.id)}};
+  if(!p.name)setTimeout(()=>q('#pName').focus(),50);
+
+  /* stages */
+  function buildStages(){q('#stg').innerHTML=STAGES.map(([k,t])=>`<div class="s${p.stages[k]?' on':''}"><button data-st="${k}"><span class="tick">${p.stages[k]?'✓':''}</span>${esc(t)}</button>${p.stages[k]?`<input type="date" data-sd="${k}" value="${esc(p.stages[k])}" aria-label="${esc(t)} date">`:''}</div>`).join('');}
+  q('#stg').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const k=b.dataset.st;if(p.stages[k])delete p.stages[k];else p.stages[k]=today();touch();buildStages()});
+  q('#stg').addEventListener('change',e=>{const k=e.target.dataset.sd;if(k&&e.target.value){p.stages[k]=e.target.value;touch()}});
+  buildStages();
+
+  /* map */
+  function refreshMap(){
+    q('#mapHint').textContent=p.kind==='tile'?'Layers stack in the order applied: layer 1 is closest to the clay. Ranges run top to bottom and left to right.':'The outside is unrolled like a label: both edges sit at the handle and the middle is the front. Ranges run from the rim (0%) to the foot (100%). Layer 1 is closest to the clay.'+(p.niche?' The niche panel is the egg’s inside, top to bottom and left to right; the dashed egg on the outside shows where it sits.':'');
+    q('#mapSvg').innerHTML=mapSVG(p,{sel});
+    q('#lList').innerHTML=p.layers.map((l,i)=>`<div class="li${l.id===sel?' sel':''}"><span class="dot" style="background:${gColor(l)}"></span><button class="nm" data-pick="${esc(l.id)}">${i+1}. ${esc(gName(l))} ×${l.coats||1}<br><small style="color:var(--mute)">${esc(sideTxt(l,p)+rangeTxt(l.y0,l.y1,p.kind==='tile'))}</small></button><button class="ar" data-mv="-1" data-id="${esc(l.id)}" aria-label="Apply earlier (move under)" ${i?'':'disabled'}>↑</button><button class="ar" data-mv="1" data-id="${esc(l.id)}" aria-label="Apply later (move over)" ${i<p.layers.length-1?'':'disabled'}>↓</button></div>`).join('');
+    q('#summ').innerHTML=p.layers.length?`<b>Application order</b><ol>${p.layers.map((l,i)=>`<li>${esc(layerLine(l,i,p))}</li>`).join('')}</ol>`:'No glaze layers yet. Add a layer, or turn on Draw a zone and drag across the diagram.';
+  }
+  q('#lList').addEventListener('click',e=>{const pk=e.target.closest('[data-pick]');if(pk){sel=pk.dataset.pick;refreshMap();buildEd();return}
+    const mv=e.target.closest('[data-mv]');if(mv){const i=p.layers.findIndex(l=>l.id===mv.dataset.id),j=i+Number(mv.dataset.mv);if(j<0||j>=p.layers.length)return;[p.layers[i],p.layers[j]]=[p.layers[j],p.layers[i]];touch();refreshMap()}});
+  function newLayer(over){const last=p.layers[p.layers.length-1];const l={id:uid(),glaze:last?.glaze||'',label:'',side:'out',y0:0,y1:100,x0:0,x1:100,coats:2,method:'Brush',edge:'clean',note:'',...over};p.layers.push(l);sel=l.id;touch();refreshMap();buildEd();q('#lEd').scrollIntoView({block:'nearest',behavior:'smooth'})}
+  q('#addL').onclick=()=>newLayer({});
+  const drawBtn=q('#drawL');drawBtn.onclick=()=>{draw=!draw;drawBtn.setAttribute('aria-pressed',draw);q('#mapBox').classList.toggle('draw',draw);drawBtn.textContent=draw?'Drawing: drag on the map':'Draw a zone'};
+  let drag=null;
+  const pt=(svg,e)=>{const m=svg.getScreenCTM();if(!m)return{x:0,y:0};const P=svg.createSVGPoint();P.x=e.clientX;P.y=e.clientY;const r=P.matrixTransform(m.inverse());return{x:r.x,y:r.y}};
+  const mapEl=q('#mapSvg');
+  mapEl.addEventListener('pointerdown',e=>{const svg=mapEl.querySelector('svg');if(!svg)return;
+    if(!draw){const t=e.target.closest('[data-l]');if(t){sel=t.dataset.l;refreshMap();buildEd()}return}
+    const c=pt(svg,e);const Q=panels(p).find(P=>c.x>=P.x-4&&c.x<=P.x+P.w+4&&c.y>=P.y-4&&c.y<=P.y+P.h+4);if(!Q)return;
+    e.preventDefault();drag={Q,a:c,b:c,svg};svg.setPointerCapture?.(e.pointerId)});
+  mapEl.addEventListener('pointermove',e=>{if(!drag)return;drag.b=pt(drag.svg,e);let r=drag.svg.querySelector('#ghost');if(!r){r=document.createElementNS('http://www.w3.org/2000/svg','rect');r.id='ghost';r.setAttribute('fill','none');r.setAttribute('stroke','#f4b400');r.setAttribute('stroke-width','2');r.setAttribute('stroke-dasharray','4 3');drag.svg.appendChild(r)}
+    const{Q,a,b}=drag;const x=clamp(Math.min(a.x,b.x),Q.x,Q.x+Q.w),x2=clamp(Math.max(a.x,b.x),Q.x,Q.x+Q.w),y=clamp(Math.min(a.y,b.y),Q.y,Q.y+Q.h),y2=clamp(Math.max(a.y,b.y),Q.y,Q.y+Q.h);r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',x2-x);r.setAttribute('height',y2-y)});
+  const endDrag=()=>{if(!drag)return;const{Q,a,b}=drag;drag=null;
+    const snap=v=>{v=clamp(v,0,100);return v<4?0:v>96?100:Math.round(v)};
+    const x0=snap((Math.min(a.x,b.x)-Q.x)/Q.w*100),x1=snap((Math.max(a.x,b.x)-Q.x)/Q.w*100),y0=snap((Math.min(a.y,b.y)-Q.y)/Q.h*100),y1=snap((Math.max(a.y,b.y)-Q.y)/Q.h*100);
+    if(x1-x0<3||y1-y0<3){refreshMap();return}
+    newLayer({side:Q.side==='face'?'out':Q.side,x0,x1,y0,y1})};
+  mapEl.addEventListener('pointerup',endDrag);mapEl.addEventListener('pointercancel',()=>{drag=null;refreshMap()});
+
+  /* layer editor */
+  function buildEd(){
+    const l=p.layers.find(x=>x.id===sel);const ed=q('#lEd');
+    if(!l){ed.innerHTML='';ed.style.display='none';return}ed.style.display='';
+    const idx=p.layers.indexOf(l)+1,tile=p.kind==='tile';
+    const gl=[...S.glazes.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    ed.innerHTML=`<h3>Layer ${idx}</h3>
+     <div class="f2"><label>Glaze<select id="lG">${gl.map(g=>`<option value="${esc(g.id)}"${g.id===l.glaze?' selected':''}>${esc(g.name||'Unnamed')}</option>`).join('')}<option value=""${l.glaze?'':' selected'}>${gl.length?'Not in my glaze list':'Choose…'}</option><option value="__new">+ Add a new glaze…</option></select></label>
+     <label>Method<select id="lM">${METHODS.map(m=>`<option${m===l.method?' selected':''}>${m}</option>`).join('')}</select></label></div>
+     <div id="lNew" class="f2" hidden><label>New glaze name<input id="lNn" placeholder="e.g. Floating blue"></label><label>Swatch<input type="color" id="lNc" value="#3f7f8c"></label><button class="sec" id="lNadd" style="align-self:end">Add to my glazes</button></div>
+     ${tile?'':`<div><label>Where</label><div class="seg" id="lS">${[['out','Outside'],['in','Inside'],...(p.niche?[['niche','Niche']]:[]),['both','Inside + outside']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${(l.side||'out')===v}">${t}</button>`).join('')}</div></div>`}
+     <div><label>Coats</label><div class="coats"><button id="cM" aria-label="Fewer coats">−</button><output id="cO">${l.coats||1}</output><button id="cP" aria-label="More coats">+</button></div></div>
+     <div class="rng"><span>Top edge</span><input type="range" id="r0" min="0" max="100" value="${l.y0}"><output id="o0">${l.y0}%</output></div>
+     <div class="rng"><span>Bottom edge</span><input type="range" id="r1" min="0" max="100" value="${l.y1}"><output id="o1">${l.y1}%</output></div>
+     <div class="rng"><span>${tile?'From left':'Around from'}</span><input type="range" id="r2" min="0" max="100" value="${l.x0}"><output id="o2">${l.x0}%</output></div>
+     <div class="rng"><span>${tile?'To right':'Around to'}</span><input type="range" id="r3" min="0" max="100" value="${l.x1}"><output id="o3">${l.x1}%</output></div>
+     <div><label>Edge</label><div class="seg" id="lE">${EDGES.map(([v,t])=>`<button data-v="${v}" aria-pressed="${(l.edge||'clean')===v}">${t}</button>`).join('')}</div></div>
+     <label>Note on this layer<input id="lNote" placeholder="e.g. thick at rim, wiped from handle"></label>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="lDup">Duplicate layer</button><button class="ghost danger" id="lDel">Remove layer</button></div>`;
+    const e=s=>ed.querySelector(s);
+    e('#lNote').value=l.note||'';e('#lNote').oninput=ev=>{l.note=ev.target.value;touch();refreshMap()};
+    e('#lM').onchange=ev=>{l.method=ev.target.value;touch();refreshMap()};
+    e('#lG').onchange=ev=>{if(ev.target.value==='__new'){e('#lNew').hidden=false;e('#lNn').focus();return}e('#lNew').hidden=true;l.glaze=ev.target.value;touch();refreshMap()};
+    e('#lNadd').onclick=()=>{const n=e('#lNn').value.trim();if(!n){e('#lNn').focus();return}const g={id:uid(),name:n,color:e('#lNc').value,kind:l.method==='Wax resist'?'Wax / resist':'Glaze',brand:'',code:'',cone:'',notes:''};save('glazes',g);l.glaze=g.id;touch();refreshMap();buildEd()};
+    if(!tile)e('#lS').onclick=ev=>{const b=ev.target.closest('[data-v]');if(!b)return;l.side=b.dataset.v;touch();refreshMap();e('#lS').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+    e('#lE').onclick=ev=>{const b=ev.target.closest('[data-v]');if(!b)return;l.edge=b.dataset.v;touch();refreshMap();e('#lE').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+    const setC=d=>{l.coats=clamp((l.coats||1)+d,1,9);e('#cO').textContent=l.coats;touch();refreshMap()};e('#cM').onclick=()=>setC(-1);e('#cP').onclick=()=>setC(1);
+    const keys=['y0','y1','x0','x1'];
+    keys.forEach((k,i)=>{e('#r'+i).oninput=ev=>{let v=Number(ev.target.value);const lo=i%2===0;const pair=keys[lo?i+1:i-1];if(lo&&v>l[pair]-1)v=l[pair]-1;if(!lo&&v<l[pair]+1)v=l[pair]+1;v=clamp(v,0,100);l[k]=v;ev.target.value=v;e('#o'+i).textContent=v+'%';touch();refreshMap()}});
+    e('#lDup').onclick=()=>newLayer({...l,id:uid()});
+    e('#lDel').onclick=()=>{p.layers=p.layers.filter(x=>x!==l);sel=p.layers[Math.max(0,idx-2)]?.id||null;touch();refreshMap();buildEd()};
+  }
+
+  /* firings */
+  function fillSelects(){
+    const fl=[...S.firings.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    const lab=f=>[fmtD(f.date)||'No date',f.type,f.cone?'cone '+f.cone:'',f.program].filter(Boolean).join(' · ');
+    const mk=(el,key,type)=>{const v=p[key]||'';el.innerHTML=`<option value="">Not logged</option>`+fl.filter(f=>f.type===type||f.type==='Test'||f.type==='Other'||f.id===v).map(f=>`<option value="${esc(f.id)}"${f.id===v?' selected':''}>${esc(lab(f))}</option>`).join('')+`<option value="__new">+ Log a new ${type.toLowerCase()} firing…</option>`;
+      el.onchange=()=>{if(el.value==='__new'){el.value=v;openFiring(null,{type,onClose:id=>{if(S.firings.has(id)){p[key]=id;touch()}fillSelects()}});return}p[key]=el.value;touch();peek()}};
+    mk(q('#pBis'),'bisque','Bisque');mk(q('#pGf'),'glazeF','Glaze');peek();
+    if(sel&&!q('#lEd').contains(document.activeElement))buildEd();
+    refreshMap();
+  }
+  function peek(){const f=S.firings.get(p.glazeF);q('#fPeek').innerHTML=f?`Glaze firing: ${esc([f.cone?'cone '+f.cone:'',f.program,peak(f)?peak(f)+'°'+(f.unit||'F')+' peak':'',f.segs?.length?f.segs.length+' segments':''].filter(Boolean).join(' · '))} · <a href="#" id="fOpen" style="color:var(--teal2)">open schedule</a>`:'';
+    const a=q('#fOpen');if(a)a.onclick=ev=>{ev.preventDefault();openFiring(f.id,{onClose:()=>fillSelects()})}}
+
+  /* photos */
+  q('#phStage').innerHTML=opts([['planned','Planned'],...STAGES.map(([k])=>[k,SHORT[k]])],stageOf(p));
+  function buildPh(){q('#phs').innerHTML=p.photos.map((ph,i)=>`<button data-ph="${i}" aria-label="Photo ${i+1}">${photoImg(ph)}<span>${esc(SHORT[ph.stage]||'')}</span></button>`).join('');hydrate(q('#phs'))}
+  buildPh();
+  q('#phs').onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const i=Number(b.dataset.ph),ph=p.photos[i];
+    $('#lbImg').removeAttribute('src');if(ph.data)$('#lbImg').src=ph.data;else photoURL(ph.id).then(u=>{if(u)$('#lbImg').src=u});$('#lbStage').innerHTML=opts([['planned','Planned'],...STAGES.map(([k])=>[k,SHORT[k]])],ph.stage);$('#lb').hidden=false;
+    $('#lbStage').onchange=ev=>{ph.stage=ev.target.value;touch();buildPh()};
+    $('#lbClose').onclick=()=>{$('#lb').hidden=true};
+    $('#lbDel').onclick=async()=>{$('#lb').hidden=true;if(await ask('Delete this photo?')){p.photos.splice(i,1);touch();buildPh();delPhoto(ph)}}};
+  q('#phIn').onchange=async e=>{const files=[...e.target.files];e.target.value='';const msg=q('#phMsg');
+    for(const [n,f] of files.entries()){msg.textContent=`Adding ${n+1} of ${files.length}…`;
+      try{
+        const blob=await shrink(f,1200,.82),id=uid();await tx('photos','readwrite',st=>st.put(blob,id));p.photos.push({id,stage:q('#phStage').value,date:today()});
+        touch();buildPh();
+      }catch(err){msg.textContent=(err&&err.message)?err.message:'That photo couldn’t be added.';return}
+    }msg.textContent='';diskUse()};
+
+  pieceUI={fillSelects};
+  fillSelects();buildEd();
+}
+async function shrink(file,max,qual){
+  let img;try{img=await createImageBitmap(file)}catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('That file isn’t a photo this browser can read.'));i.src=URL.createObjectURL(file)})}
+  const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('Couldn’t process that photo.')),'image/jpeg',qual));
+}
+
+/* ---------- glaze editor ---------- */
+function openGlaze(id){
+  let g=id&&S.glazes.get(id);const isNew=!g;
+  if(!g)g={id:uid(),name:'',brand:'',code:'',kind:'Glaze',color:'#3f7f8c',cone:'',notes:''};
+  const box=openSheet('glazes',g.id);const touch=()=>save('glazes',g);
+  const used=[...S.pieces.values()].filter(p=>(p.layers||[]).some(l=>l.glaze===g.id));
+  const combos={};used.forEach(p=>p.layers.forEach((l,i)=>{p.layers.forEach((o,j)=>{if(i===j||!overlaps(l,o,p))return;if(l.glaze===g.id&&o.glaze!==g.id){const key=(j<i?'over ':'under ')+gName(o);combos[key]=combos[key]||new Set();combos[key].add(p.id)}})}));
+  box.innerHTML=`<div class="shd"><button id="gBack">← Done</button><input id="gName" placeholder="Glaze name" aria-label="Glaze name"></div><div class="sbody">
+   <div class="f2"><label>Swatch colour<input type="color" id="gCol"></label><label>Type<select id="gKind">${GKINDS.map(k=>`<option>${k}</option>`).join('')}</select></label><label>Brand<input id="gBrand" placeholder="e.g. Amaco"></label><label>Code / line<input id="gCode" placeholder="e.g. PC-20"></label><label>Cone range<input id="gCone" placeholder="e.g. 5–6"></label></div>
+   <div><label>Fires best</label><div class="seg" id="gHeat">${[['cool','Cooler'],['std','Standard'],['hot','Hotter']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${(g.heat||'std')===v}">${t}</button>`).join('')}</div></div>
+   <label>Heat notes<input id="gHeatN" placeholder="e.g. best at 2215° with a 15 min hold, runs above that"></label>
+   <label>Notes<textarea id="gNotes" placeholder="Runs if over 3 coats, breaks brown over texture…"></textarea></label>
+   ${isNew?'':`<section class="sec2 used"><h2>Used on ${used.length} piece${used.length===1?'':'s'}</h2>${used.map(p=>`<a href="#" data-op="${esc(p.id)}">${esc(p.name||'Untitled')}</a>`).join(' · ')||'<p class="hint">Not used yet.</p>'}
+   ${Object.keys(combos).length?`<h3 style="margin-top:14px">Combinations</h3><ul>${Object.entries(combos).map(([k,s])=>`<li>${esc(g.name)} ${esc(k)} — ${s.size} piece${s.size===1?'':'s'}</li>`).join('')}</ul>`:''}</section>`}
+   <section><button class="ghost danger" id="gDel">Delete glaze</button></section></div>`;
+  const q=s=>box.querySelector(s);
+  [['#gName','name'],['#gBrand','brand'],['#gCode','code'],['#gCone','cone'],['#gNotes','notes'],['#gHeatN','heatNote'],['#gCol','color']].forEach(([s,k])=>{const e=q(s);e.value=k==='color'?okColor(g[k]):(g[k]||'');e.addEventListener('input',()=>{g[k]=e.value;touch()})});
+  q('#gHeat').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;g.heat=b.dataset.v;touch();q('#gHeat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};q('#gKind').value=g.kind||'Glaze';q('#gKind').onchange=e=>{g.kind=e.target.value;touch()};
+  q('#gBack').onclick=closeSheet;
+  box.querySelectorAll('[data-op]').forEach(a=>a.onclick=e=>{e.preventDefault();const pid=a.dataset.op;closeSheet();openPiece(pid)});
+  q('#gDel').onclick=async()=>{if(await ask(`Delete “${g.name||'this glaze'}”? Layers that use it keep their place but lose the name.`)){used.forEach(p=>{p.layers.forEach(l=>{if(l.glaze===g.id){l.glaze='';l.label=g.name;l.color=g.color}});save('pieces',p)});closeSheet();remove('glazes',g.id)}};
+  if(isNew)setTimeout(()=>q('#gName').focus(),50);
+}
+
+/* ---------- kilns & firing analysis ---------- */
+const BENDS=[['','Not checked'],['0','Standing'],['1','1 o’clock'],['2','2 o’clock'],['3','3 o’clock'],['4','4 o’clock'],['5','5 o’clock'],['6','Flat, 6 o’clock'],['7','Slumped / melted']];
+const EVT=[['elements','New elements'],['tc','New thermocouple'],['relay','New relay'],['other','Other repair / note']];
+const LEVELS=['Fresh','Mid-life','Wearing','Replace soon'];
+const LVC=['#2e8b57','var(--teal2)','#d98a00','var(--danger)'];
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const tgt=k=>Number(k&&k.target!=null&&k.target!==''?k.target:4);
+const RES=[['under','Under-fired'],['ok','Just right'],['over','Over-fired']];
+const SIGNS={under:['Drier or rougher than usual','Less gloss','Pinholes not healed','Colour weak or cloudy'],over:['Running toward the foot','Blistering or bubbles','Colour burned out','Glossier, lost texture']};
+function devOf(k,f){const b=bendOf(f);if(b!=null)return b-tgt(k);return f&&f.res==='under'?-1.5:f&&f.res==='over'?1.5:f&&f.res==='ok'?0:null}
+function srcOf(f){return bendOf(f)!=null?'cone':f&&f.res?'look':''}
+function resTxt(k,f){const b=bendOf(f);if(b!=null)return'Cone: '+bendTxt(b);return(RES.find(r=>r[0]===f.res)||['',''])[1]}
+function resChip(k,f){const d=devOf(k,f);if(d==null)return'';return`<span class="chip" style="display:inline-block;background:${Math.abs(d)<=.5?'#2e8b5733':d<0?'#d98a0033':'#b3261e33'}">${esc(resTxt(k,f))}</span>`}
+const bendOf=f=>f&&f.wit&&f.wit.fire!==''&&f.wit.fire!=null?Number(f.wit.fire):null;
+const bendTxt=b=>(BENDS.find(x=>x[0]===String(b))||['',''])[1];
+const hoursTxt=d=>{const a=Math.abs(d);return(a%1?a.toFixed(1):a)+' hour'+(a===1?'':'s')};
+function peak(f){return(f.segs||[]).reduce((m,s)=>Math.max(m,Number(s.temp)||0),0)}
+function topHold(f){let m=-1,h=0;for(const s of f.segs||[]){const t=Number(s.temp)||0;if(t>=m){m=t;h=Number(s.hold)||0}}return h}
+function soleKiln(){return S.kilns.size===1?[...S.kilns.keys()][0]:''}
+function kilnFirings(k){return[...S.firings.values()].filter(f=>f.kilnId===k.id&&f.date).sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0))}
+function lastEvt(k,type,upTo){return(k.events||[]).filter(e=>e.type===type&&e.date&&(!upTo||e.date<=upTo)).map(e=>e.date).sort().pop()||''}
+function ageOf(k,type,f){const since=lastEvt(k,type,f.date);const fl=kilnFirings(k).filter(x=>!since||x.date>=since);const i=fl.indexOf(f);return i<0?null:i+1}
+function ageNow(k,type){const since=lastEvt(k,type);return kilnFirings(k).filter(x=>!since||x.date>=since).length}
+function life(k,type){
+  const set=Number(type==='elements'?k.elLife:k.tcLife)||0;if(set)return{n:set,src:'your estimate'};
+  const ds=(k.events||[]).filter(e=>e.type===type&&e.date).map(e=>e.date).sort(),fl=kilnFirings(k),sp=[];
+  for(let i=1;i<ds.length;i++)sp.push(fl.filter(f=>f.date>=ds[i-1]&&f.date<ds[i]).length);
+  return sp.length&&avg(sp)>0?{n:Math.round(avg(sp)),src:'average of your past sets'}:null;
+}
+function kilnStatus(k){
+  const age=ageNow(k,'elements'),tcAge=ageNow(k,'tc'),L=life(k,'elements'),TL=life(k,'tc'),lastEl=lastEvt(k,'elements');
+  const rd=(k.readings||[]).filter(r=>Number(r.ohms)&&(!lastEl||r.date>=lastEl)).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+  const rise=rd&&Number(k.ohmsNew)?(Number(rd.ohms)-Number(k.ohmsNew))/Number(k.ohmsNew)*100:null;
+  const cur=kilnFirings(k).filter(f=>!lastEl||f.date>=lastEl);
+  const logged=cur.filter(f=>f.type==='Glaze'&&f.log&&f.log.heat);
+  const durT=logged.length>=4?(avg(logged.slice(-3).map(f=>f.log.heat))-avg(logged.slice(0,3).map(f=>f.log.heat)))/avg(logged.slice(0,3).map(f=>f.log.heat))*100:null;
+  const wit=cur.filter(f=>f.type==='Glaze'&&devOf(k,f)!=null).slice(-3);
+  const dev=wit.length?avg(wit.map(f=>devOf(k,f))):null;
+  const allG=kilnFirings(k).filter(f=>f.type==='Glaze');let lastCone=-1;allG.forEach((f,i)=>{if(bendOf(f)!=null)lastCone=i});const sinceCone=lastCone<0?null:allG.length-1-lastCone;
+  let lv=-1;const sig=[];
+  if(L){const p=age/L.n;lv=Math.max(lv,p<.33?0:p<.75?1:p<1?2:3)}
+  if(rise!=null){lv=Math.max(lv,rise<3?0:rise<6?1:rise<10?2:3);sig.push(`Resistance up ${rise.toFixed(1)}% from new (${esc(rd.ohms)} Ω on ${esc(fmtD(rd.date))})`)}
+  if(durT!=null){if(durT>15)lv=Math.max(lv,2);sig.push(`Glaze firings now take ${durT>=0?durT.toFixed(0)+'% longer':Math.abs(durT).toFixed(0)+'% less time'} to reach peak than early in this element set`)}
+  if(dev!=null)sig.push(`Last ${wit.length} glaze firing${wit.length===1?'':'s'}: ${Math.abs(dev)<.5?'firing about right':dev<0?'leaning under-fired':'leaning over-fired'}`);
+  const due=(age>0&&age<=1)||(tcAge>0&&tcAge<=1)||(dev!=null&&Math.abs(dev)>=1);
+  sig.push(sinceCone==null?'No witness cone logged yet.'+(due?' Worth using one on the next firing.':''):`Last witness cone ${sinceCone===0?'on the latest firing':sinceCone+' glaze firing'+(sinceCone===1?'':'s')+' ago'}.${due&&sinceCone>0?' Worth using one on the next firing.':''}`);
+  if(lv<0&&age)lv=0;
+  return{age,tcAge,L,TL,rise,durT,dev,lv,sig,lastEl,cur};
+}
+function recommend(k,f,loadHeat){
+  if(!k)return null;
+  const st=kilnStatus(k),next=f&&f.date&&ageOf(k,'elements',f)?ageOf(k,'elements',f):st.age+1,cone=String(f?.cone||'').trim();
+  const fl=kilnFirings(k).filter(x=>x.type==='Glaze'&&x!==f&&x.id!==f?.id&&(!cone||String(x.cone||'').trim()===cone)&&peak(x));
+  const good=fl.filter(x=>devOf(k,x)!=null&&Math.abs(devOf(k,x))<=.5);
+  let ref=null,best=1e9;for(const x of good){const a=ageOf(k,'elements',x);const d=Math.abs(a-next)+(srcOf(x)==='cone'?0:.5);if(d<best||(d===best&&x.date>ref.date)){best=d;ref=x}}
+  const lines=[];
+  if(ref)lines.push(`Closest good result: ${fmtD(ref.date)}, firing ${ageOf(k,'elements',ref)} on that element set. ${srcOf(ref)==='cone'?`Cone ${esc(ref.cone||cone)} reached ${bendTxt(bendOf(ref))}`:'It came out just right'} with a ${peak(ref)}° peak and a ${topHold(ref)}-minute hold.`);
+  else if(fl.length)lines.push('No firing on this kiln is marked “just right” yet. Rate each glaze firing by how the glazes came out, and this will point you to the settings that worked at each stage of element wear.');
+  const recent=fl.filter(x=>devOf(k,x)!=null&&(!st.lastEl||x.date>=st.lastEl)).slice(-3);
+  if(recent.length){const d=avg(recent.map(x=>devOf(k,x))),c=recent.some(x=>srcOf(x)==='cone');
+    if(d<=-1)lines.push(`Recent firings ${c?'are bending short of your target':'came out under-fired'}. Rule of thumb: raise the peak 5–10° or add 5–10 minutes to the top hold, one change at a time.`);
+    else if(d>=1)lines.push(`Recent firings ${c?'are bending past your target':'came out over-fired'}. Try dropping the peak 5–10° or shortening the top hold.`);
+    else lines.push('Recent firings came out about right: keep your current settings.');}
+  const gl=good.filter(x=>x.log&&x.log.peak),lastLog=[...fl].reverse().find(x=>x.log&&x.log.peak);
+  if(gl.length&&lastLog&&!gl.includes(lastLog)){const ap=Math.round(avg(gl.map(x=>x.log.peak))),an=Math.round(avg(gl.map(x=>x.log.near)));
+    lines.push(`From the kiln logs: your last firing (${fmtD(lastLog.date)}) actually peaked at ${lastLog.log.peak}° and spent ${lastLog.log.near} min near peak. Firings that came out right averaged ${ap}° and ${an} min.`)}
+  if(st.age<=2&&(k.events||[]).filter(e=>e.type==='elements').length&&fl.some(x=>x.date<st.lastEl))lines.push('These elements are new. Fresh elements heat faster and harder than worn ones, so start from the settings you used early in your last element set, not your recent bumped-up ones.');
+  if(st.lv>=2)lines.push('Elements are wearing: expect each firing to need a little more heat work, and plan a replacement.');
+  if(st.TL&&st.tcAge>=st.TL.n)lines.push(`The thermocouple has ${st.tcAge} firings on it, past its usual ${st.TL.n}. Old thermocouples drift, so trust how the glazes come out (or a witness cone) over the controller’s number.`);
+  if(loadHeat==='hot')lines.push('Glazes in this load do better hotter: aim for the top of your usual range.');
+  if(loadHeat==='cool')lines.push('Glazes in this load do better cooler: aim for the bottom of your usual range.');
+  if(loadHeat==='mixed')lines.push('This load mixes glazes that like it hotter with ones that like it cooler. Your kiln only takes two mugs, so consider firing them apart.');
+  return{ref,lines,next,st};
+}
+
+/* ---------- kiln log import ---------- */
+function parseLog(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());if(lines.length<5)return null;
+  const delim=[',','\t',';'].map(d=>[d,lines.slice(0,30).reduce((n,l)=>n+l.split(d).length,0)]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=lines.map(l=>l.split(delim).map(c=>c.trim().replace(/^"|"$/g,'')));
+  const num=c=>{const v=parseFloat(String(c).replace(/[^0-9.\-]/g,''));return /\d/.test(c)?v:NaN};
+  let hi=rows.findIndex(r=>r.length>1&&r.some(c=>/temp|°|deg/i.test(c))&&r.filter(c=>isFinite(num(c))).length<r.length/2);
+  const head=hi>=0?rows[hi].map(c=>c.toLowerCase()):[];
+  const data=rows.slice(hi+1).filter(r=>r.length>1);
+  const cols=Math.max(...data.slice(0,50).map(r=>r.length));
+  let tc=head.findIndex(c=>/temp|°|deg/.test(c)&&!/set|target|sp\b|goal/.test(c));
+  const sc=head.findIndex(c=>/set|target|goal/.test(c));
+  const di=head.findIndex(c=>/date/.test(c)),ti=head.findIndex((c,i)=>i!==di&&/time|elapsed|minute|\bmin|sec|hour/.test(c));
+  if(tc<0){let bm=-1;for(let i=0;i<cols;i++){if(i===ti||i===di)continue;const v=data.map(r=>num(r[i])).filter(isFinite);if(v.length>data.length*.6){const m=Math.max(...v);if(m>bm){bm=m;tc=i}}}}
+  if(tc<0)return null;
+  const tcol=ti>=0?ti:di>=0?di:(tc===0?1:0);
+  let t0=null,firstDate=null;const unitT=head[tcol]||'';
+  const tval=r=>{let v=r[tcol];if(v==null)return NaN;if(di>=0&&ti>=0&&di!==ti)v=r[di]+' '+r[ti];
+    let m=String(v).match(/^(\d+):(\d{2})(?::(\d{2}))?$/);if(m)return Number(m[1])*60+Number(m[2])+(m[3]?Number(m[3])/60:0);
+    if(/[\/\-]|am|pm/i.test(v)&&/\d/.test(v)){const d=new Date(v);if(!isNaN(d)){if(!firstDate)firstDate=d;return d.getTime()/60000}}
+    const n=num(v);if(!isFinite(n))return NaN;return /sec/.test(unitT)?n/60:/hour|hr/.test(unitT)?n*60:n};
+  let pts=[],set=[];
+  for(const r of data){const t=tval(r),T=num(r[tc]);if(!isFinite(t)||!isFinite(T))continue;if(t0==null)t0=t;pts.push([+(t-t0).toFixed(2),T]);if(sc>=0&&isFinite(num(r[sc])))set.push([+(t-t0).toFixed(2),num(r[sc])])}
+  pts.sort((a,b)=>a[0]-b[0]);set.sort((a,b)=>a[0]-b[0]);if(pts.length<5)return null;
+  const thin=a=>{if(a.length<=360)return a;const s=a.length/360,o=[];for(let i=0;i<360;i++)o.push(a[Math.floor(i*s)]);o.push(a[a.length-1]);return o};
+  const pk=pts.reduce((a,b)=>b[1]>a[1]?b:a),unit=pk[1]>1350?'F':'C',band=unit==='F'?20:11,ramp=unit==='F'?100:55;
+  const near=pts.filter(p=>p[1]>=pk[1]-band);const nearMin=near.length?near[near.length-1][0]-near[0][0]:0;
+  const below=[...pts].reverse().find(p=>p[0]<pk[0]&&p[1]<=pk[1]-ramp);
+  const finalRate=below&&pk[0]>below[0]?Math.round((pk[1]-below[1])/((pk[0]-below[0])/60)):null;
+  const d=firstDate;
+  return{pts:thin(pts),set:thin(set),unit,peak:Math.round(pk[1]),heat:Math.round(pk[0]),dur:Math.round(pts[pts.length-1][0]),near:Math.round(nearMin),finalRate,date:d?d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()):''};
+}
+function guessType(log){const p=log.unit==='F'?log.peak:log.peak*9/5+32;return p>=2100?'Glaze':p>=1650?'Bisque':'Other'}
+function logLine(l){return[`Actual peak ${l.peak}°${l.unit}`,`${(l.heat/60).toFixed(1)}h to peak`,`${l.near} min within ${l.unit==='F'?20:11}° of peak`,l.finalRate?`last ${l.unit==='F'?100:55}° at ${l.finalRate}°/hr`:''].filter(Boolean).join(' · ')}
+
+/* ---------- firing chart ---------- */
+function curve(f){const st=f.unit==='C'?21:70;let t=0,T=st;const pts=[[0,st]];for(const s of f.segs||[]){const tg=Number(s.temp);if(!isFinite(tg)||s.temp==='')continue;const r=Number(s.rate)||0;t+=r>0?Math.abs(tg-T)/r:0.25;T=tg;pts.push([t,T]);const h=(Number(s.hold)||0)/60;if(h){t+=h;pts.push([t,T])}}return pts}
+function chartSVG(f,w){
+  const pts=curve(f),lg=(f.log&&f.log.pts||[]).map(p=>[p[0]/60,p[1]]);
+  if(pts.length<2&&lg.length<2)return'<p class="hint" style="padding:10px">Add segments or import a kiln log to see the firing curve.</p>';
+  const H=220,L=44,R=12,T=18,B=30,all=[...(pts.length>1?pts:[]),...lg],tm=Math.max(...all.map(p=>p[0]))||1,mx=Math.max(...all.map(p=>p[1]))*1.08;
+  const X=t=>L+(w-L-R)*t/tm,Y=v=>T+(H-T-B)*(1-v/mx);
+  let g='';for(let i=0;i<=4;i++){const v=Math.round(mx*i/4/100)*100;g+=`<line x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${v}°</text>`}
+  const step=tm>24?6:tm>16?4:tm>8?2:1;for(let h=0;h<=tm;h+=step)g+=`<text x="${X(h)}" y="${H-10}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".6">${h}h</text>`;
+  if(pts.length>1)g+=`<polyline points="${pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="var(--teal2)" stroke-width="2.5" stroke-linejoin="round" ${lg.length?'stroke-dasharray="6 4"':''}/>`;
+  if(lg.length>1)g+=`<polyline points="${lg.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#d98a00" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const src=lg.length>1?lg:pts,pk=src.reduce((a,b)=>b[1]>a[1]?b:a);
+  const key=lg.length>1&&pts.length>1?`<text x="${w-R}" y="12" font-size="11" text-anchor="end" fill="currentColor"><tspan fill="#d98a00">━ actual log</tspan>  <tspan fill="var(--teal2)">┅ program</tspan></text>`:'';
+  return`<svg viewBox="0 0 ${w} ${H}" role="img" aria-label="Firing curve">${g}${key}<circle cx="${X(pk[0])}" cy="${Y(pk[1])}" r="4" fill="var(--bee)"/><text x="${clamp(X(pk[0]),L+50,w-R-50)}" y="${Y(pk[1])-8}" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">${Math.round(pk[1])}° · ${tm.toFixed(1)}h</text></svg>`;
+}
+
+/* ---------- kiln editor ---------- */
+function openKiln(id){
+  let k=id&&S.kilns.get(id);const isNew=!k;
+  if(!k)k={id:uid(),name:'',model:'',controller:'',target:'4',elLife:'',tcLife:'',ohmsNew:'',events:[],readings:[],notes:''};
+  k.events=k.events||[];k.readings=k.readings||[];
+  const box=openSheet('kilns',k.id);const touch=()=>save('kilns',k);
+  box.innerHTML=`<div class="shd"><button id="kBack">← Done</button><input id="kName" placeholder="Kiln name" aria-label="Kiln name"></div><div class="sbody">
+   <div id="kStat"></div>
+   <div class="f2"><label>Model<input id="kModel" placeholder="e.g. test kiln, 120V"></label><label>Controller<input id="kCtl" placeholder="e.g. Genesis, KilnLink"></label>
+   <label>Target witness bend (when you use one)<select id="kTgt">${BENDS.slice(2,8).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
+   <label>Elements last about (firings)<input id="kEl" inputmode="numeric" placeholder="Learned after 2 changes"></label>
+   <label>Thermocouple lasts about (firings)<input id="kTc" inputmode="numeric" placeholder="Learned after 2 changes"></label>
+   <label>Element resistance when new (Ω)<input id="kOhm" inputmode="decimal" placeholder="From the label or a new reading"></label></div>
+   <section class="sec2"><h2>Parts & repairs</h2><p class="hint">Log each element or thermocouple change. Firings are counted from the latest one.</p>
+    <div class="f2"><label>Date<input type="date" id="eDate"></label><label>What<select id="eType">${EVT.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label><label>Note<input id="eNote" placeholder="Part number, who did it"></label><button class="sec" id="eAdd" style="align-self:end">+ Add</button></div><div id="eList" style="margin-top:8px"></div></section>
+   <section class="sec2"><h2>Resistance readings</h2><p class="hint">Check with a multimeter every so often. Manufacturers commonly suggest replacing elements at around a 10% rise from new.</p>
+    <div class="f2"><label>Date<input type="date" id="rDate"></label><label>Ohms<input id="rOhm" inputmode="decimal"></label><button class="sec" id="rAdd" style="align-self:end">+ Add reading</button></div><div id="rList" style="margin-top:8px"></div></section>
+   <section class="sec2"><h2>How your settings have shifted</h2><p class="hint">Glaze firings on this kiln, with the element age at the time.</p><div id="kHist"></div></section>
+   <label>Notes<textarea id="kNotes" placeholder="Hot and cold spots, shelf setup, quirks"></textarea></label>
+   <section><button class="ghost danger" id="kDel">Delete kiln</button></section></div>`;
+  const q=s=>box.querySelector(s);
+  [['#kName','name'],['#kModel','model'],['#kCtl','controller'],['#kEl','elLife'],['#kTc','tcLife'],['#kOhm','ohmsNew'],['#kNotes','notes']].forEach(([s,key])=>{const e=q(s);e.value=k[key]||'';e.addEventListener('input',()=>{k[key]=e.value;touch();stat()})});
+  q('#kTgt').value=String(tgt(k));q('#kTgt').onchange=e=>{k.target=e.target.value;touch();stat();hist()};
+  q('#eDate').value=today();q('#rDate').value=today();
+  function stat(){q('#kStat').innerHTML=kilnCard(k,true)}
+  function lists(){
+    q('#eList').innerHTML=[...k.events].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<div class="row" style="margin-bottom:6px"><span class="tx"><b style="font-size:16px">${esc((EVT.find(x=>x[0]===e.type)||['',''])[1])}</b><small>${esc(fmtD(e.date))}${e.note?' · '+esc(e.note):''}</small></span><button data-ed="${esc(e.id)}" aria-label="Remove">✕</button></div>`).join('')||'<p class="hint">Nothing logged yet. Add your last element change so the counts start there.</p>';
+    q('#rList').innerHTML=[...k.readings].sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<div class="row" style="margin-bottom:6px"><span class="tx"><b style="font-size:16px">${esc(r.ohms)} Ω</b><small>${esc(fmtD(r.date))}${Number(k.ohmsNew)?' · '+((r.ohms-k.ohmsNew)/k.ohmsNew*100).toFixed(1)+'% from new':''}</small></span><button data-rd="${esc(r.id)}" aria-label="Remove">✕</button></div>`).join('');
+  }
+  function hist(){
+    const fl=kilnFirings(k).filter(f=>f.type==='Glaze').reverse();
+    q('#kHist').innerHTML=fl.length?`<div class="scroll"><table class="segs hist"><thead><tr><th>Date</th><th>Element age</th><th>Cone</th><th>Peak</th><th>Hold</th><th>Result</th><th>To peak</th></tr></thead><tbody>${fl.map(f=>{return`<tr data-firing="${esc(f.id)}"><td>${esc(fmtD(f.date))}</td><td>#${ageOf(k,'elements',f)}</td><td>${esc(f.cone||'')}</td><td>${peak(f)||''}</td><td>${topHold(f)?topHold(f)+' min':''}</td><td>${resChip(k,f)}</td><td>${f.log&&f.log.heat?(f.log.heat/60).toFixed(1)+'h':''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="hint">No glaze firings on this kiln yet.</p>';
+  }
+  q('#eAdd').onclick=()=>{if(!q('#eDate').value)return;k.events.push({id:uid(),date:q('#eDate').value,type:q('#eType').value,note:q('#eNote').value});q('#eNote').value='';touch();lists();stat();hist()};
+  q('#rAdd').onclick=()=>{const v=parseFloat(q('#rOhm').value);if(!isFinite(v)||!q('#rDate').value)return;k.readings.push({id:uid(),date:q('#rDate').value,ohms:v});q('#rOhm').value='';touch();lists();stat()};
+  box.addEventListener('click',e=>{const a=e.target.closest('[data-ed]');if(a){k.events=k.events.filter(x=>x.id!==a.dataset.ed);touch();lists();stat();hist()}const b=e.target.closest('[data-rd]');if(b){k.readings=k.readings.filter(x=>x.id!==b.dataset.rd);touch();lists();stat()}
+    const r=e.target.closest('tr[data-firing]');if(r){e.stopPropagation();openFiring(r.dataset.firing)}});
+  q('#kBack').onclick=closeSheet;
+  q('#kDel').onclick=async()=>{if(await ask(`Delete “${k.name||'this kiln'}”? Its firings stay, unlinked.`)){closeSheet();remove('kilns',k.id)}};
+  stat();lists();hist();if(isNew){touch();setTimeout(()=>q('#kName').focus(),50)}
+}
+function kilnCard(k,inSheet){
+  const s=kilnStatus(k);
+  const bar=(n,L,label)=>{const p=L?clamp(n/L.n*100,0,100):0;return`<div class="lc"><div class="lct"><span>${label}</span><span>${n} firing${n===1?'':'s'}${L?` of about ${L.n}`:''}</span></div>${L?`<div class="lcb"><i style="width:${p}%;background:${p>=100?'var(--danger)':p>=75?'#d98a00':'var(--teal2)'}"></i></div>`:''}</div>`};
+  const rec=recommend(k,{cone:(kilnFirings(k).filter(f=>f.type==='Glaze').pop()||{}).cone||'6',date:''});
+  return`<div class="kc">${inSheet?'':`<div class="kch"><h2>${esc(k.name||'Kiln')}</h2><button class="ghost" data-kiln="${esc(k.id)}" style="color:inherit">Open</button></div>`}
+   <div class="pill" style="background:${s.lv<0?'var(--cel)':LVC[s.lv]};color:${s.lv<0?'var(--ink)':'#fff'}">${s.lv<0?'Not enough data yet':'Elements: '+LEVELS[s.lv]}</div>
+   ${bar(s.age,s.L,'Elements'+(s.lastEl?' since '+fmtD(s.lastEl):''))}${bar(s.tcAge,s.TL,'Thermocouple')}
+   ${s.sig.length?`<ul class="sig">${s.sig.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+   ${rec&&rec.lines.length?`<div class="sugg"><b>Next glaze firing</b> (firing ${rec.next} on these elements)<ul>${rec.lines.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}</div>`;
+}
+
+/* ---------- firing editor ---------- */
+function loadHeat(f){const hs=new Set();for(const p of S.pieces.values())if(p.glazeF===f.id)for(const l of p.layers||[]){const h=glazeOf(l)?.heat;if(h==='hot'||h==='cool')hs.add(h)}return hs.size===2?'mixed':[...hs][0]||''}
+function openFiring(id,extra={}){
+  let f=id&&S.firings.get(id);const isNew=!f;
+  if(!f)f={id:uid(),date:today(),type:extra.type||'Glaze',kilnId:soleKiln(),kiln:'',cone:'',program:'',unit:'F',segs:[{rate:'',temp:'',hold:''}],wit:{guide:'',fire:'',guard:''},notes:'',outcome:'',created:Date.now()};
+  f.segs=f.segs||[];f.wit=f.wit||{guide:'',fire:'',guard:''};
+  const box=openSheet('firings',f.id,extra);const touch=()=>save('firings',f);
+  const ps=[...S.pieces.values()].filter(p=>p.bisque===f.id||p.glazeF===f.id);
+  box.innerHTML=`<div class="shd"><button id="fBack">← Done</button><input id="fProg" placeholder="Program name or number" aria-label="Program"></div><div class="sbody">
+   <div class="f2"><label>Date<input type="date" id="fDate"></label><label>Firing<select id="fType">${FTYPES.map(t=>`<option>${t}</option>`).join('')}</select></label><label>Cone<input id="fCone" placeholder="e.g. 6"></label><label>Kiln<select id="fKiln"></select></label><label>Units<select id="fUnit"><option value="F">°F</option><option value="C">°C</option></select></label></div>
+   <p class="peek" id="fAge"></p>
+   <div id="fSug"></div>
+   <section class="sec2"><h2>Schedule</h2><p class="hint">One row per segment. Leave the rate blank for full speed.</p><div class="scroll"><table class="segs"><thead><tr><th>#</th><th>Rate °/hr</th><th>Target °</th><th>Hold min</th><th></th></tr></thead><tbody id="segB"></tbody></table></div><button class="sec" id="segAdd" style="margin-top:8px">+ Add segment</button>
+   <div class="fch" id="fch" style="margin-top:12px"></div>
+   <div class="up" style="margin-top:10px"><label class="pri" for="logIn">Import kiln log</label><input type="file" id="logIn" accept=".csv,.txt,.tsv,text/csv,text/plain"><span class="peek" id="logMsg"></span></div></section>
+   <section class="sec2"><h2>How did it fire?</h2><p class="hint">Judge by the glazes you know well. This drives the suggestions for your next firing.</p><div class="seg" id="fRes">${RES.map(([v,t])=>`<button data-v="${v}" aria-pressed="${f.res===v}">${t}</button>`).join('')}</div><div class="seg" id="fSigns" style="margin-top:8px"></div>
+    <details style="margin-top:12px"${f.wit.fire||f.wit.guide||f.wit.guard?' open':''}><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Witness cones (optional)</summary><p class="hint">If you used a cone pack, it counts for more than the glaze look.</p><div class="f2" id="wit"></div></details></section>
+   <div class="f2"><label>Notes<textarea id="fNotes" placeholder="Kiln position, shelf layout"></textarea></label><label>How it came out<textarea id="fOut" placeholder="Pinholes, crawling, colour"></textarea></label></div>
+   ${isNew?'':`<section class="sec2 used"><h2>In this firing</h2>${ps.map(p=>`<a href="#" data-op="${esc(p.id)}">${esc(p.name||'Untitled')}</a>`).join(' · ')||'<p class="hint">No pieces linked yet. Link them from each piece’s Firings section.</p>'}<div id="fLoad"></div></section>`}
+   <section style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" id="fDup">Duplicate as new firing</button><button class="ghost danger" id="fDel">Delete firing</button></section></div>`;
+  const q=s=>box.querySelector(s);
+  [['#fProg','program'],['#fDate','date'],['#fCone','cone'],['#fNotes','notes'],['#fOut','outcome']].forEach(([s,k])=>{const e=q(s);e.value=f[k]||'';e.addEventListener('input',()=>{f[k]=e.value;touch();if(k!=='notes'&&k!=='outcome'&&k!=='program'){sug();wit()}})});
+  q('#fType').value=f.type;q('#fType').onchange=e=>{f.type=e.target.value;touch();sug()};
+  q('#fUnit').value=f.unit||'F';q('#fUnit').onchange=e=>{f.unit=e.target.value;touch();draw()};
+  const ks=q('#fKiln');
+  function kopts(){const v=f.kilnId||'';ks.innerHTML=`<option value="">${f.kiln?esc(f.kiln):'Choose…'}</option>`+[...S.kilns.values()].map(k=>`<option value="${esc(k.id)}"${k.id===v?' selected':''}>${esc(k.name||'Unnamed kiln')}</option>`).join('')+'<option value="__new">+ Add a kiln…</option>'}
+  kopts();ks.onchange=()=>{if(ks.value==='__new'){ks.value=f.kilnId||'';openKiln(null);return}f.kilnId=ks.value;touch();sug()};
+  function sug(){
+    const k=S.kilns.get(f.kilnId);const a=k&&f.date?ageOf(k,'elements',f):null;
+    q('#fAge').textContent=k?(a?`Firing ${a} on the current elements`:'')+(k&&f.date?` · thermocouple firing ${ageOf(k,'tc',f)||'?'}`:''):'';
+    const lh=loadHeat(f);
+    if(q('#fLoad')){const gl=new Map();for(const p of ps)for(const l of p.layers||[]){const g=glazeOf(l);if(g)gl.set(g.id,g)}
+      q('#fLoad').innerHTML=gl.size?`<div class="chips" style="margin-top:10px">${[...gl.values()].map(g=>`<span class="chip"><span class="dot" style="background:${okColor(g.color)};vertical-align:-2px"></span> ${esc(g.name)}${g.heat==='hot'?' · likes hotter':g.heat==='cool'?' · likes cooler':''}</span>`).join('')}</div>`:''}
+    if(f.type!=='Glaze'||!k){q('#fSug').innerHTML=f.type==='Glaze'&&!S.kilns.size?'<div class="sugg">Add your kiln to track element wear and get suggestions for each glaze firing.</div>':'';return}
+    const r=recommend(k,f,lh);
+    q('#fSug').innerHTML=r.lines.length?`<div class="sugg"><b>Suggested starting point</b><ul>${r.lines.map(x=>`<li>${x}</li>`).join('')}</ul>${r.ref&&r.ref.segs?.length?'<button class="sec" id="useRef">Copy that firing’s schedule here</button>':''}</div>`:'';
+    const u=q('#useRef');if(u)u.onclick=()=>{f.segs=JSON.parse(JSON.stringify(r.ref.segs));f.program=f.program||r.ref.program||'';q('#fProg').value=f.program;touch();segs()};
+  }
+  function wit(){const c=parseFloat(f.cone);const nm=d=>isFinite(c)&&!/^0/.test(String(f.cone).trim())?'Cone '+(c+d):'';
+    q('#wit').innerHTML=[['guide',-1,'Guide cone'],['fire',0,'Firing cone'],['guard',1,'Guard cone']].map(([k,d,t])=>`<label>${t}${nm(d)?' · '+nm(d):''}<select data-w="${k}">${opts(BENDS,f.wit[k]||'')}</select></label>`).join('')}
+  function signs(){const list=SIGNS[f.res]||[];f.signs=f.signs||[];q('#fSigns').innerHTML=list.map(x=>`<button data-s="${esc(x)}" aria-pressed="${f.signs.includes(x)}">${esc(x)}</button>`).join('')}
+  q('#fRes').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;f.res=f.res===b.dataset.v?'':b.dataset.v;f.signs=(f.signs||[]).filter(x=>(SIGNS[f.res]||[]).includes(x));q('#fRes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===f.res));signs();touch();sug()};
+  q('#fSigns').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const v=b.dataset.s;f.signs=f.signs.includes(v)?f.signs.filter(x=>x!==v):[...f.signs,v];b.setAttribute('aria-pressed',f.signs.includes(v));touch()};
+  signs();
+  q('#wit').addEventListener('change',e=>{const k=e.target.dataset.w;if(!k)return;f.wit[k]=e.target.value;touch();sug()});
+  const chart=q('#fch');function draw(){chart.innerHTML=chartSVG(f,Math.max(300,chart.clientWidth-16||600))+(f.log?`<p class="peek" style="margin:6px 4px 2px">${esc(logLine(f.log))}${f.log.name?' · '+esc(f.log.name):''} <button class="ghost" id="logRm" style="min-height:32px;font-size:13px">Remove log</button></p>`:'');const rm=chart.querySelector('#logRm');if(rm)rm.onclick=()=>{delete f.log;touch();draw()}}
+  const fro=new ResizeObserver(draw);fro.observe(chart);
+  function segs(){q('#segB').innerHTML=f.segs.map((s,i)=>`<tr><td>${i+1}</td>${['rate','temp','hold'].map(k=>`<td><input inputmode="numeric" data-i="${i}" data-k="${k}" value="${esc(s[k]??'')}" aria-label="Segment ${i+1} ${k}"></td>`).join('')}<td><button data-rm="${i}" aria-label="Remove segment ${i+1}">✕</button></td></tr>`).join('');draw()}
+  q('#segB').addEventListener('input',e=>{const t=e.target;if(t.dataset.k==null)return;f.segs[t.dataset.i][t.dataset.k]=t.value.replace(/[^0-9.]/g,'');touch();draw()});
+  q('#segB').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;f.segs.splice(Number(b.dataset.rm),1);touch();segs()});
+  q('#segAdd').onclick=()=>{f.segs.push({rate:'',temp:'',hold:''});touch();segs();q('#segB').querySelector('tr:last-child input')?.focus()};
+  q('#logIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const msg=q('#logMsg');
+    try{const lg=parseLog(await file.text());if(!lg){msg.textContent='Couldn’t find time and temperature columns in that file. Send it to Claude so the importer can learn its format.';return}
+      lg.name=file.name;f.log=lg;if(!f.segs.some(s=>s.temp))f.unit=lg.unit;q('#fUnit').value=f.unit;touch();draw();sug();msg.textContent=''}catch(err){msg.textContent='That file couldn’t be read.'}};
+  segs();wit();sug();
+  const close=()=>{fro.disconnect();closeSheet()};
+  q('#fBack').onclick=close;
+  box.querySelectorAll('[data-op]').forEach(a=>a.onclick=e=>{e.preventDefault();fro.disconnect();const pid=a.dataset.op;while(stack.length)closeSheet();openPiece(pid)});
+  q('#fDup').onclick=()=>{const n={...JSON.parse(JSON.stringify(f)),id:uid(),date:today(),notes:'',outcome:'',wit:{guide:'',fire:'',guard:''},res:'',signs:[],created:Date.now()};delete n.log;save('firings',n);close();openFiring(n.id,extra)};
+  q('#fDel').onclick=async()=>{if(await ask('Delete this firing record?')){close();remove('firings',f.id)}};
+  firingUI={kopts,sug};
+  if(isNew)touch();
+}
+let firingUI=null;
+async function importLogs(files){
+  let n=0,bad=[];
+  for(const file of files){try{const lg=parseLog(await file.text());if(!lg){bad.push(file.name);continue}lg.name=file.name;
+    const d=lg.date||(()=>{const x=new Date(file.lastModified);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())})();
+    save('firings',{id:uid(),date:d,type:guessType(lg),kilnId:soleKiln(),kiln:'',cone:'',program:'',unit:lg.unit,segs:[],wit:{guide:'',fire:'',guard:''},notes:'Imported from '+file.name+'. Type guessed from the peak; check it and add the cone.',outcome:'',log:lg,created:Date.now()});n++}catch(e){bad.push(file.name)}}
+  F.imp=`${n} firing${n===1?'':'s'} imported.`+(bad.length?` Couldn’t read: ${bad.join(', ')}. Send one to Claude so the importer can learn its format.`:'');render();
+}
+
+/* ---------- global events ---------- */
+window.addEventListener('hashchange',route);
+document.addEventListener('click',e=>{
+  if(e.target.closest('.sheet'))return;
+  const o=e.target.closest('[data-open]');if(o){openPiece(o.dataset.open);return}
+  const a=e.target.closest('[data-adv]');if(a){const p=S.pieces.get(a.dataset.adv);if(!p)return;p.stages=p.stages||{};const k=stageOf(p);const ni=k==='planned'?0:STAGES.findIndex(s=>s[0]===k)+1;if(STAGES[ni]){p.stages[STAGES[ni][0]]=today();save('pieces',p)}return}
+  const g=e.target.closest('[data-glaze]');if(g){openGlaze(g.dataset.glaze);return}
+  const f=e.target.closest('[data-firing]');if(f){openFiring(f.dataset.firing);return}
+  if(e.target.closest('[data-new]'))openPiece(null);
+  if(e.target.closest('[data-newglaze]'))openGlaze(null);
+  if(e.target.closest('[data-newfiring]'))openFiring(null);
+  const kb=e.target.closest('[data-kiln]');if(kb){openKiln(kb.dataset.kiln);return}
+  if(e.target.closest('[data-newkiln]'))openKiln(null);
+});
+$('#newBtn').onclick=()=>{const v=view();if(v==='glazes')openGlaze(null);else if(v==='firings')openFiring(null);else openPiece(null)};
+function restoreData(o){let n=0,ph=0;
+  for(const c of Object.keys(S)){for(const x of Array.isArray(o[c])?o[c]:[]){if(!x||typeof x!=='object'||typeof x.id!=='string'||!/^[A-Za-z0-9_.~:@+-]{1,120}$/.test(x.id))continue;const y=JSON.parse(JSON.stringify(x));
+    if(Array.isArray(y.photos)){const keep=y.photos.filter(p=>p&&(p.data||(!p.src&&typeof p.id==='string')));ph+=y.photos.length-keep.length;y.photos=keep}
+    save(c,y);n++}}return{n,ph}}
+const b64blob=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})};
+const blob64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
+async function* lines(file){const rd=file.stream().getReader(),d=new TextDecoder();let buf='';for(;;){const{done,value}=await rd.read();if(done)break;buf+=d.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){yield buf.slice(0,i);buf=buf.slice(i+1)}}buf+=d.decode();if(buf)yield buf}
+$('#saveBk').onclick=async()=>{const m=$('#copyMsg');m.textContent='Packing your log…';
+  try{const data={};for(const c in S)data[c]=[...S[c].values()];
+    const parts=['POTTERYLOG1\n',JSON.stringify(data)+'\n'];let n=0;
+    for(const p of S.pieces.values())for(const ph of p.photos||[]){if(ph.data)continue;const b=await tx('photos','readonly',st=>st.get(ph.id)).catch(()=>null);if(b){parts.push(ph.id+'\t'+await blob64(b)+'\n');n++;m.textContent=`Packing photo ${n}…`}}
+    const name=`pottery-log-backup-${today()}.txt`,file=new File(parts,name,{type:'text/plain'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){if(e&&e.name==='AbortError'){m.textContent='Backup not saved.';return}throw e}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+    lsSet('pl-lastBackup',String(Date.now()));m.textContent=`Backup ready: ${(file.size/1048576).toFixed(1)} MB, ${n} photo${n===1?'':'s'}. Choose “Save to Files”, ideally in iCloud Drive.`;$('#note').textContent=backupNote();
+  }catch(e){m.textContent='The backup couldn’t be made. Try again with fewer apps open.'}};
+$('#restBtn').onclick=()=>{$('#restMsg').textContent='';$('#rest').hidden=false};
+$('#restNo').onclick=()=>{$('#rest').hidden=true};
+$('#restF').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const m=$('#restMsg');m.textContent='Reading backup…';
+  try{const head=await file.slice(0,12).text();
+    if(head.startsWith('POTTERYLOG1')){let i=0,r={n:0,ph:0},pics=0;
+      for await(const ln of lines(file)){i++;if(i===1)continue;if(i===2){r=restoreData(JSON.parse(ln));continue}
+        const t=ln.indexOf('\t');if(t<1)continue;await tx('photos','readwrite',st=>st.put(b64blob(ln.slice(t+1)),ln.slice(0,t)));pics++;if(pics%5===0)m.textContent=`Restoring photo ${pics}…`}
+      m.textContent=`Restored ${r.n} item${r.n===1?'':'s'} and ${pics} photo${pics===1?'':'s'}.`}
+    else{const r=restoreData(JSON.parse(await file.text()));m.textContent=`Restored ${r.n} item${r.n===1?'':'s'}.`+(r.ph?` ${r.ph} photo${r.ph===1?'':'s'} couldn’t come along.`:'')}
+    render();diskUse()}catch(err){m.textContent='That file isn’t a backup this app can read.'}};
+$('#restYes').onclick=()=>{let o;try{o=JSON.parse($('#restT').value)}catch(e){$('#restMsg').textContent='That isn’t a complete backup. Copy it again and paste the whole thing.';return}
+  const r=restoreData(o);$('#restMsg').textContent=r.n?`Restored ${r.n} item${r.n===1?'':'s'}.`+(r.ph?` ${r.ph} photo${r.ph===1?'':'s'} from the Claude version left out.`:''):'Nothing to restore in that text.';if(r.n)$('#restT').value=''};
+route();boot();
+}
+</script>
+</body>
+</html>
