@@ -179,12 +179,17 @@ main .tabh .up{gap:8px}
 .tlp{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tlp img,.tlp span,.tlb{aspect-ratio:1;width:100%;object-fit:cover;border-radius:10px;background:var(--clay)}
 .tlb{display:grid;place-items:center;font-size:14px;color:var(--mute);border:1px dashed var(--line);cursor:pointer;position:relative}.tlb input{position:absolute;width:1px;height:1px;opacity:0}
 .tlr{display:flex;flex-wrap:wrap;gap:6px;align-content:start;align-items:end}.tlr button{min-height:40px;font-size:14px;padding:0 10px}
-.tlc{width:5.5em}.tlc input{min-height:40px;padding:6px 8px}
+.tlc{width:6.5em}.tlp img{cursor:zoom-in}
+#tv{position:fixed;inset:0;z-index:80;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}#tv img{max-width:100%;max-height:82dvh;border-radius:10px}.tlc input{min-height:40px;padding:6px 8px}
 .imr{display:grid;grid-template-columns:auto minmax(0,1.1fr) minmax(0,1.6fr);gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:8px}
 .imr>input{width:24px;min-height:24px;margin:8px 0 0}
 .imth{display:grid;grid-template-columns:1fr 1fr;gap:4px}.imth img,.imth span{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--clay)}
 .imf{display:grid;gap:6px}.imf input{min-height:40px;padding:6px 8px}.imm{display:flex;gap:6px;align-items:center}.imm select{min-height:40px;padding:4px 8px;flex:1}.imm button{min-height:40px;padding:0 10px}
 .imd{font-size:13px;color:var(--mute)}
+main .gtop{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var(--bg);padding:8px 0 10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+main .gtop .seg{flex:0 0 auto}main .gtop input{flex:1 1 180px}
+.tdy{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:15px;color:var(--ink)}
+.tdy input{width:22px;min-height:22px;margin:2px 0 0;flex:none}
 main .tabh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 main .tabh h2{font-size:26px}
 .row img.sw{display:block}
@@ -378,15 +383,23 @@ function render0(){
     el.innerHTML=`<div class="bar"><label>Collection<select id="bc">${opts(cs.map(c=>[c,c]),F.bcoll,'All pieces')}</select></label></div><div class="board">${cols.map(([k,t])=>{const items=ps.filter(p=>stageOf(p)===k);return`<section class="col"><h3><span>${esc(t)}</span><span>${items.length}</span></h3>${items.map(p=>{const ni=k==='planned'?0:STAGES.findIndex(s=>s[0]===k)+1;const nx=STAGES[ni];return`<div class="bc"><b data-open="${esc(p.id)}">${esc(p.name||'Untitled')}</b><small>${esc([p.form,p.collection].filter(Boolean).join(' · '))}${stageDate(p)?' · since '+esc(fmtD(stageDate(p))):''}</small>${nx?`<button class="sec" data-adv="${esc(p.id)}">→ ${esc(SHORT[nx[0]])}</button>`:''}</div>`}).join('')}</section>`}).join('')}</div>`;
     $('#bc').onchange=e=>{F.bcoll=e.target.value;render()};
   }else if(v==='glazes'){
-    const use=usage();
-    const gl=[...S.glazes.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
-    const cs=[...S.combos.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    if(!el.querySelector('#glist')){el.innerHTML=`<div id="gwrap"><div class="gtop"><div class="seg" id="gTabs"></div><input id="gq" type="search" placeholder="Search this list" aria-label="Search this list"></div><div id="gTidy"></div><div class="tabh"><span class="peek" id="gCount"></span><div class="up" id="gAct"></div></div><div id="glist"></div></div>`;const gw=$('#gwrap');
+      $('#gq').value=F.gq||'';$('#gq').oninput=e=>{F.gq=e.target.value;render()};
+      $('#gTabs').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;F.gtab=b.dataset.v;render();window.scrollTo(0,0)};
+      gw.addEventListener('change',e=>{if(e.target.id==='impTiles'){const fs=[...e.target.files];e.target.value='';importTiles(fs)}});
+      gw.addEventListener('click',e=>{if(e.target.closest('#tidyBtn'))openTidy()})}
+    const tab=F.gtab==='combos'?'combos':'glazes',qq=nrm(F.gq||''),use=usage();
     const cu={};for(const p of S.pieces.values())for(const id of new Set((p.layers||[]).map(l=>l.combo).filter(Boolean)))cu[id]=(cu[id]||0)+1;
-    el.innerHTML=`<div class="tabh"><h2>Glazes</h2><div class="up"><label class="sec tl" style="color:var(--ink)">Import test tiles<input type="file" accept="image/*" multiple id="impTiles"></label><button class="sec" data-newglaze>+ New glaze</button></div></div>`+
-    (gl.length?gl.map(g=>`<button class="row" data-glaze="${esc(g.id)}">${g.photo?imgTag(g.photo,'class="sw" loading="lazy" style="object-fit:cover"'):`<span class="sw" style="${swStyle(g)}"></span>`}<span class="tx"><b><span class="dot" style="${swStyle(g)};vertical-align:-1px"></span> ${esc(g.name||'Unnamed')}</b><small>${esc([g.brand,g.code,g.kind,g.cone?'cone '+g.cone:'',(FINISH.find(x=>x[0]===g.finish)||['',''])[1],...(g.fx||[]).map(f=>(FX.find(x=>x[0]===f)||['',''])[1].toLowerCase()),g.heat==='hot'?'fires best hotter':g.heat==='cool'?'fires best cooler':'',Array.isArray(g.tiles)&&g.tiles.length>1?g.tiles.length+' tiles':''].filter(Boolean).join(' · '))}</small></span><small>${use[g.id]||0} piece${use[g.id]===1?'':'s'}</small></button>`).join(''):`<p class="hint">Add each glaze, underglaze and wax you use, or tap Import test tiles and pick a whole folder of tile photos at once. Fronts and backs are paired by file name, coats are read from names like “ivy x2”, and the swatch colour is picked from the front.</p>`)+
-    `<div class="tabh" style="margin-top:26px"><h2>Combos</h2><button class="sec" data-newcombo>+ New combo</button></div>`+
-    (cs.length?cs.map(c=>`<button class="row" data-combo="${esc(c.id)}">${comboThumb(c)}<span class="tx"><b>${esc(c.name||'Unnamed combo')}</b><small>${esc(comboTxt(c))}</small></span><small>${cu[c.id]||0} piece${cu[c.id]===1?'':'s'}</small></button>`).join(''):`<p class="hint">Save your go-to combinations with their test tile, glazes, coats and coverage. On a piece, “Add combo” drops all of its layers in at once.</p>`);
-    const it=$('#impTiles');if(it)it.onchange=e=>{const fs=[...e.target.files];e.target.value='';importTiles(fs)};
+    const gl=[...S.glazes.values()].filter(g=>!qq||nrm([g.name,g.brand,g.code,g.notes].join(' ')).includes(qq)).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    const cs=[...S.combos.values()].filter(c=>!qq||nrm([c.name,comboTxt(c),c.notes].join(' ')).includes(qq)).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    $('#gTabs').innerHTML=[['glazes',`Glazes (${S.glazes.size})`],['combos',`Combos (${S.combos.size})`]].map(([v,t])=>`<button data-v="${v}" aria-pressed="${tab===v}">${t}</button>`).join('');
+    $('#gAct').innerHTML=tab==='glazes'?'<label class="sec tl" style="color:var(--ink)">Import test tiles<input type="file" accept="image/*" multiple id="impTiles"></label><button class="sec" data-newglaze>+ New glaze</button>':'<button class="sec" data-newcombo>+ New combo</button>';
+    $('#gCount').textContent=qq?`${tab==='glazes'?gl.length:cs.length} found`:'';
+    const rp=findRepairs();$('#gTidy').innerHTML=rp.n?`<div class="sugg" style="margin-bottom:12px">Some imported combos made stand-in glazes, or there are duplicate empty glazes (${rp.n} to sort out). <button class="pri" id="tidyBtn" style="margin-top:8px">Tidy up</button></div>`:'';
+    $('#glist').innerHTML=tab==='glazes'?
+    (gl.length?gl.map(g=>`<button class="row" data-glaze="${esc(g.id)}">${g.photo?imgTag(g.photo,'class="sw" loading="lazy" style="object-fit:cover"'):`<span class="sw" style="${swStyle(g)}"></span>`}<span class="tx"><b><span class="dot" style="${swStyle(g)};vertical-align:-1px"></span> ${esc(g.name||'Unnamed')}</b><small>${esc([g.brand,g.code,g.kind,g.cone?'cone '+g.cone:'',(FINISH.find(x=>x[0]===g.finish)||['',''])[1],...(g.fx||[]).map(f=>(FX.find(x=>x[0]===f)||['',''])[1].toLowerCase()),g.heat==='hot'?'fires best hotter':g.heat==='cool'?'fires best cooler':'',Array.isArray(g.tiles)&&g.tiles.length>1?g.tiles.length+' tiles':''].filter(Boolean).join(' · '))}</small></span><small>${use[g.id]||0} piece${use[g.id]===1?'':'s'}</small></button>`).join(''):qq?'<p>No glazes match.</p>':`<p class="hint">Add each glaze, underglaze and wax you use, or tap Import test tiles and pick a whole folder of tile photos at once. Fronts and backs are paired by file name, coats are read from names like “ivy x2”, and the swatch colour is picked from the front.</p>`):
+    (cs.length?cs.map(c=>`<button class="row" data-combo="${esc(c.id)}">${comboThumb(c)}<span class="tx"><b>${esc(c.name||'Unnamed combo')}</b><small>${esc(comboTxt(c))}</small></span><small>${cu[c.id]||0} piece${cu[c.id]===1?'':'s'}</small></button>`).join(''):qq?'<p>No combos match.</p>':`<p class="hint">Save your go-to combinations with their test tile, glazes, coats and coverage. On a piece, “Add combo” drops all of its layers in at once.</p>`);
+    hydrate($('#glist'));
   }else{
     const fl=[...S.firings.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
     const ks=[...S.kilns.values()];
@@ -663,13 +676,14 @@ function tileWidget(el,o,touch,onColor){
   if(!Array.isArray(o.tiles))o.tiles=o.photo?[{id:uid(),front:o.photo,back:null,coats:''}]:[];
   const sync=()=>{o.photo=o.tiles[0]?.front||null};
   const draw=()=>{el.innerHTML=`<div class="tiles">${o.tiles.map((t,i)=>`<div class="tl1"><div class="tlp">${t.front?imgTag(t.front,'loading="lazy"'):'<span></span>'}${t.back?imgTag(t.back,'loading="lazy"'):`<label class="tlb">+ Back<input type="file" accept="image/*" data-t="back" data-i="${i}"></label>`}</div>
-     <div class="tlr"><label class="tlc">Coats<input inputmode="numeric" data-t="coats" data-i="${i}" value="${esc(t.coats||'')}" placeholder="–"></label><button class="ghost" data-t="pick" data-i="${i}">Pick swatch</button>${t.back?`<button class="ghost" data-t="swap" data-i="${i}" aria-label="Swap front and back">⇄ Swap</button>`:''}<button class="ghost danger" data-t="rm" data-i="${i}" aria-label="Remove this tile">✕</button></div></div>`).join('')}</div>
+     <div class="tlr"><label class="tlc">Version<input inputmode="numeric" data-t="ver" data-i="${i}" value="${esc(t.ver||'')}" placeholder="–"></label><label class="tlc">Coats<input data-t="coats" data-i="${i}" value="${esc(t.coats||'')}" placeholder="from back"></label><button class="ghost" data-t="pick" data-i="${i}">Pick swatch</button>${t.back?`<button class="ghost" data-t="swap" data-i="${i}" aria-label="Swap front and back">⇄ Swap</button>`:''}<button class="ghost danger" data-t="rm" data-i="${i}" aria-label="Remove this tile">✕</button></div></div>`).join('')}</div>
      <div class="up" style="margin-top:8px"><label class="pri tl">+ Add test tile<input type="file" accept="image/*" multiple data-t="new"></label><span class="peek" id="tlMsg"></span></div>${o.tiles.length?'':'<p class="hint" style="margin-top:8px">Pick the front, or the front and back together. Then tap the glaze on the photo to set the swatch.</p>'}`;hydrate(el)};
-  el.onclick=async e=>{const b=e.target.closest('button[data-t]');if(!b)return;const t=o.tiles[Number(b.dataset.i)];if(!t)return;
+  el.onclick=async e=>{const im=e.target.closest('.tlp img');if(im&&im.src){let v=document.getElementById('tv');if(!v){v=document.createElement('div');v.id='tv';v.innerHTML='<img alt="Test tile"><button class="pri">Close</button>';document.body.appendChild(v);v.onclick=()=>{v.hidden=true}}v.querySelector('img').src=im.src;v.hidden=false;return}
+    const b=e.target.closest('button[data-t]');if(!b)return;const t=o.tiles[Number(b.dataset.i)];if(!t)return;
     if(b.dataset.t==='pick'){const bl=await phBlob(t.front);if(bl){const h=await pickColor(bl);if(h)onColor(h)}}
     if(b.dataset.t==='swap'){[t.front,t.back]=[t.back,t.front];sync();touch();draw()}
     if(b.dataset.t==='rm'&&await ask('Remove this test tile and its photos?','Remove')){dropPhoto(t.front);dropPhoto(t.back);o.tiles.splice(o.tiles.indexOf(t),1);sync();touch();draw()}};
-  el.oninput=e=>{if(e.target.dataset.t==='coats'){o.tiles[Number(e.target.dataset.i)].coats=e.target.value.replace(/[^0-9]/g,'');touch()}};
+  el.oninput=e=>{const k=e.target.dataset.t;if(k==='coats'||k==='ver'){o.tiles[Number(e.target.dataset.i)][k]=k==='ver'?e.target.value.replace(/[^0-9]/g,''):e.target.value;touch()}};
   el.onchange=async e=>{const k=e.target.dataset.t;if(k!=='new'&&k!=='back')return;const files=[...e.target.files];e.target.value='';if(!files.length)return;const msg=el.querySelector('#tlMsg');
     try{if(msg)msg.textContent='Adding…';
       if(k==='back'){const t=o.tiles[Number(e.target.dataset.i)];t.back=await putPhoto(files[0])}
@@ -700,42 +714,116 @@ async function scanTile(file){
 }
 const BRANDS=['amaco','coyote','mayco','spectrum','duncan','laguna','opulence','speedball','georgies','clay planet','potters choice','sio2','sio-2','standard','seattle pottery supply','minnesota clay'];
 const tcase=s=>s.replace(/(^|\s)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
-function parseName(raw){let n=String(raw).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();const m=n.match(/^(.*\S)\s+\d$/);if(m)n=m[1];return n.trim()}
+function parseName(raw){return String(raw).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim()}
+function splitVer(s){s=String(s||'').trim();const m=s.match(/^(.*\S)\s+(\d{1,2})$/);return m&&!/(?:^|\s)x$/i.test(m[1])?{base:m[1].trim(),ver:Number(m[2])}:{base:s,ver:''}}
+function tileInfo(label){const c=parseCoats(label),v=splitVer(c.name);return{name:v.base,ver:v.ver,coats:c.coats}}
 function parseCoats(s){const m=s.match(/(?:^|\s)x\s*(\d)\b|\b(\d)\s*x(?=\s|$)|\b(\d)\s*coats?\b|×\s*(\d)/i);return{coats:m?Number(m[1]||m[2]||m[3]||m[4]):'',name:(m?s.replace(m[0],' '):s).replace(/\s+/g,' ').trim()}}
 function splitBrand(name){const low=name.toLowerCase();for(const b of BRANDS)if(low.startsWith(b+' ')&&low.length>b.length+1)return{brand:tcase(b),name:tcase(name.slice(b.length+1).trim())};return{brand:'',name:tcase(name)}}
 const COMBO_RE=/\s+(?:over|on top of|on|under)\s+|\s*[+&\/]\s*/i;
 function findGlaze(name,brand){const n=name.toLowerCase(),b=(brand||'').toLowerCase();return[...S.glazes.values()].find(g=>(g.name||'').toLowerCase()===n&&(!b||!g.brand||g.brand.toLowerCase()===b))||[...S.glazes.values()].find(g=>((g.brand?g.brand+' ':'')+(g.name||'')).toLowerCase()===(b?b+' ':'')+n)}
-function glazeFor(part,created){const pc=parseCoats(part),sb=splitBrand(pc.name);let g=findGlaze(sb.name,sb.brand)||created.get((sb.brand+'|'+sb.name).toLowerCase());
+function glazeFor(part,created){const pc=parseCoats(part),sb=splitBrand(pc.name);let g=findGlaze(sb.name,sb.brand)||created.get((sb.brand+'|'+sb.name).toLowerCase())||[...created.values()].find(x=>x.name.toLowerCase()===sb.name.toLowerCase()&&(!sb.brand||!x.brand||x.brand.toLowerCase()===sb.brand.toLowerCase()));
   if(!g){g={id:uid(),name:sb.name,brand:sb.brand,code:'',kind:'Glaze',color:'#9a9a9a',cone:'',notes:'',tiles:[],created:Date.now()};created.set((sb.brand+'|'+sb.name).toLowerCase(),g)}return{g,coats:pc.coats}}
+
+/* ---------- matching glaze names inside a combo name, and tidying imports ---------- */
+const nrm=s=>String(s||'').toLowerCase().replace(/[^\p{L}0-9 ]+/gu,' ').replace(/\s+/g,' ').trim();
+const hasTile=g=>!!((Array.isArray(g.tiles)&&g.tiles.length)||g.photo);
+function matchParts(label,pool){
+  const toks=nrm(parseCoats(label).name).split(' ').filter(Boolean),names=pool.map(g=>({g,n:nrm(g.name),bn:nrm((g.brand?g.brand+' ':'')+g.name)})).filter(x=>x.n);
+  const parts=[],left=[];let i=0;
+  while(i<toks.length){let hit=null,hj=i;
+    for(let j=toks.length;j>i&&!hit;j--){const ph=toks.slice(i,j).join(' ');const m=names.find(x=>x.n===ph||x.bn===ph);if(m){hit=m.g;hj=j}}
+    for(let j=toks.length;j>i&&!hit;j--){const ph=toks.slice(i,j).join(' ');if(ph.length<3)continue;const m=names.find(x=>x.n.startsWith(ph+' ')||(j-i>1&&x.n.startsWith(ph)));if(m){hit=m.g;hj=j}}
+    if(hit){parts.push(hit);i=hj}else{left.push(toks[i]);i++}}
+  return{parts,left};
+}
+function refsOf(id){let n=0;for(const p of S.pieces.values())for(const l of p.layers||[])if(l.glaze===id)n++;for(const c of S.combos.values())for(const l of c.layers||[])if(l.glaze===id)n++;return n}
+function findRepairs(){
+  const comboNames=new Set([...S.combos.values()].map(c=>nrm(c.name))),all=[...S.glazes.values()];
+  const pool=all.filter(g=>hasTile(g)||!comboNames.has(nrm(g.name)));
+  const fix=[],stuck=[];
+  for(const c of S.combos.values()){if((c.layers||[]).length!==1)continue;const g=S.glazes.get(c.layers[0].glaze);if(!g||hasTile(g)||nrm(g.name)!==nrm(c.name))continue;
+    const m=matchParts(splitVer(g.name).base,pool.filter(x=>x.id!==g.id));if(m.parts.length>=2)fix.push({c,g,parts:m.parts,left:m.left});else stuck.push({c,g})}
+  const skip=new Set(fix.map(f=>f.g.id));
+  const dup=[];for(const g of all){if(hasTile(g)||skip.has(g.id))continue;const h=all.find(x=>x!==g&&hasTile(x)&&nrm(x.name)===nrm(g.name));if(h){dup.push({g,h});skip.add(g.id)}}
+  stuck.forEach(s=>skip.add(s.g.id));
+  const vers=[];for(const g of all){if(!hasTile(g)||skip.has(g.id))continue;const sv=splitVer(g.name);if(!sv.ver)continue;const h=all.find(x=>x!==g&&nrm(x.name)===nrm(sv.base));if(h){vers.push({g,h,ver:sv.ver});skip.add(g.id)}}
+  const conv=[];for(const g of all){if(!hasTile(g)||skip.has(g.id)||comboNames.has(nrm(g.name)))continue;const sv=splitVer(g.name),m=matchParts(sv.base,pool.filter(x=>x.id!==g.id&&nrm(x.name)!==nrm(g.name)&&nrm(x.name)!==nrm(sv.base)));if(m.parts.length>=2&&!m.left.length)conv.push({g,parts:m.parts,base:sv.base,ver:sv.ver})}
+  const byBase=new Map();for(const c of S.combos.values()){const k=nrm(splitVer(c.name).base);if(!byBase.has(k))byBase.set(k,[]);byBase.get(k).push(c)}
+  const merge=[...byBase.values()].filter(a=>a.length>1);
+  const unused=all.filter(g=>!hasTile(g)&&!skip.has(g.id)&&refsOf(g.id)===0);
+  return{fix,stuck,dup,unused,conv,vers,merge,n:fix.length+dup.length+conv.length+vers.length+merge.length+unused.filter(g=>comboNames.has(nrm(g.name))).length};
+}
+function openTidy(){
+  const r=findRepairs(),comboNames=new Set([...S.combos.values()].map(c=>nrm(c.name)));
+  const box=openSheet('tidy','t'+uid());const q=s=>box.querySelector(s);
+  const item=(k,i,on,html)=>`<label class="tdy"><input type="checkbox" data-k="${k}" data-i="${i}" ${on?'checked':''}><span>${html}</span></label>`;
+  box.innerHTML=`<div class="shd"><button id="tdBack">← Cancel</button><b style="font:600 20px Outfit,sans-serif;flex:1">Tidy up glazes</b></div><div class="sbody">
+   ${r.fix.length?`<section class="sec2"><h2>Combos to repair</h2><p class="hint">These were imported as one stand-in glaze. Each will get its real glazes as layers, in the order they appear in the name (first is applied first; reorder in the combo if needed), and the stand-in glaze is deleted.</p>${r.fix.map((f,i)=>item('fix',i,true,`<b>${esc(f.c.name)}</b><br>${f.parts.map(g=>esc(g.name)+(g.brand?' <small>('+esc(g.brand)+')</small>':'')).join(' → ')}${f.left.length?`<br><small>Not matched, kept in the combo’s notes: ${esc(f.left.join(' '))}</small>`:''}`)).join('')}</section>`:''}
+   ${r.conv.length?`<section class="sec2"><h2>Tiles that look like combos</h2><p class="hint">These were imported as one glaze, but their names are made of your other glazes. Converting moves the tiles to a combo with those glazes as layers (first named is applied first), joining any combo of the same name as another version. Coats are set to 1: read the real coats off each tile’s back. Untick any that really are single glazes.</p>${r.conv.map((c,i)=>item('conv',i,true,`<b>${esc(c.g.name)}</b><br>${c.parts.map(g=>esc(g.name)).join(' → ')}${c.ver?` <small>(version ${c.ver})</small>`:''}`)).join('')}</section>`:''}
+   ${r.vers.length?`<section class="sec2"><h2>Glaze versions</h2><p class="hint">A number at the end of the name is a version. These tiles join the glaze they belong to.</p>${r.vers.map((v,i)=>item('vers',i,true,`<b>${esc(v.g.name)}</b> → version ${v.ver} tile of <b>${esc(v.h.name)}</b>`)).join('')}</section>`:''}
+   ${r.merge.length?`<section class="sec2"><h2>Combo versions</h2><p class="hint">Combos with the same name apart from a version number become one combo with a tile for each version. Pieces that used any of them move to the combined one.</p>${r.merge.map((a,i)=>item('merge',i,true,`${a.map(c=>'<b>'+esc(c.name)+'</b>').join(', ')} → <b>${esc(splitVer(a[0].name).base)}</b>`)).join('')}</section>`:''}
+   ${r.dup.length?`<section class="sec2"><h2>Duplicate empty glazes</h2><p class="hint">Glazes with no test tile that share a name with one that has tiles. Anything using them is moved to the glaze with tiles.</p>${r.dup.map((d,i)=>item('dup',i,true,`Merge empty <b>${esc(d.g.name)}</b> into <b>${esc(d.h.name)}</b>${d.h.brand?' ('+esc(d.h.brand)+')':''}`)).join('')}</section>`:''}
+   ${r.unused.length?`<section class="sec2"><h2>Unused glazes with no tile</h2><p class="hint">Not on any piece or combo. Ticked ones look like leftovers from the import.</p>${r.unused.map((g,i)=>item('unused',i,comboNames.has(nrm(g.name)),`Delete <b>${esc(g.name||'Unnamed')}</b>`)).join('')}</section>`:''}
+   ${r.stuck.length?`<section class="sec2"><h2>Couldn’t work these out</h2><p class="hint">None of your glaze names were found in these combo names. Open each combo to choose its glazes, then delete its stand-in glaze from the Glazes list.</p><ul>${r.stuck.map(s=>`<li>${esc(s.c.name)}</li>`).join('')}</ul></section>`:''}
+   ${r.n+r.unused.length?'<button class="pri" id="tdGo">Apply ticked changes</button>':'<p>Nothing to tidy. 🎉</p>'}<p class="peek" id="tdMsg"></p></div>`;
+  q('#tdBack').onclick=closeSheet;
+  const go=q('#tdGo');if(!go)return;
+  go.onclick=()=>{const on=(k)=>[...box.querySelectorAll(`input[data-k=${k}]:checked`)].map(x=>Number(x.dataset.i));let nf=0,nd=0,nu=0;
+    for(const i of on('fix')){const f=r.fix[i],old=f.c.layers[0]||{};f.c.layers=f.parts.map(g=>({id:uid(),glaze:g.id,coats:old.coats||1,method:old.method||'Brush',y0:0,y1:100,edge:'clean'}));
+      if(f.left.length)f.c.notes=(f.c.notes?f.c.notes+'\n':'')+'From the file name, not matched: '+f.left.join(' ');{const v=splitVer(f.c.name).ver;if(v)(f.c.tiles||[]).forEach(t=>{if(!t.ver)t.ver=v})}save('combos',f.c);nf++;if(refsOf(f.g.id)===0)remove('glazes',f.g.id)}
+    let nc=0;for(const i of on('conv')){const{g,parts,base,ver}=r.conv[i];const tl=(g.tiles||[]).map(t=>({...t,ver:t.ver||ver||''}));
+      const ex=[...S.combos.values()].find(c=>nrm(splitVer(c.name).base)===nrm(base));
+      if(ex){ex.tiles=[...(Array.isArray(ex.tiles)?ex.tiles:(ex.photo?[{id:uid(),front:ex.photo,back:null,coats:''}]:[])),...tl];if(!ex.photo)ex.photo=g.photo||null;save('combos',ex)}
+      else save('combos',{id:uid(),name:base,layers:parts.map(x=>({id:uid(),glaze:x.id,coats:1,method:'Brush',y0:0,y1:100,edge:'clean'})),notes:g.notes||'',color:g.color||'',tiles:tl,photo:g.photo||null,created:Date.now()});nc++;
+      if(refsOf(g.id)===0)remove('glazes',g.id);else{g.tiles=[];g.photo=null;save('glazes',g)}}
+    let nv=0;for(const i of on('vers')){const{g,h,ver}=r.vers[i];h.tiles=[...(Array.isArray(h.tiles)?h.tiles:(h.photo?[{id:uid(),front:h.photo,back:null,coats:''}]:[])),...(g.tiles||[]).map(t=>({...t,ver:t.ver||ver}))];if(!h.photo)h.photo=g.photo||null;save('glazes',h);
+      for(const p of S.pieces.values())if((p.layers||[]).some(l=>l.glaze===g.id)){p.layers.forEach(l=>{if(l.glaze===g.id)l.glaze=h.id});save('pieces',p)}
+      for(const c of S.combos.values())if((c.layers||[]).some(l=>l.glaze===g.id)){c.layers.forEach(l=>{if(l.glaze===g.id)l.glaze=h.id});save('combos',c)}remove('glazes',g.id);nv++}
+    for(const i of on('dup')){const{g,h}=r.dup[i];for(const p of S.pieces.values())if((p.layers||[]).some(l=>l.glaze===g.id)){p.layers.forEach(l=>{if(l.glaze===g.id)l.glaze=h.id});save('pieces',p)}
+      for(const c of S.combos.values())if((c.layers||[]).some(l=>l.glaze===g.id)){c.layers.forEach(l=>{if(l.glaze===g.id)l.glaze=h.id});save('combos',c)}remove('glazes',g.id);nd++}
+    for(const i of on('unused')){const g=r.unused[i];if(refsOf(g.id)===0){remove('glazes',g.id);nu++}}
+    let nm=0;for(const i of on('merge')){const k=nrm(splitVer(r.merge[i][0].name).base);const a=[...S.combos.values()].filter(c=>nrm(splitVer(c.name).base)===k).sort((x,y)=>(y.layers||[]).length-(x.layers||[]).length||(splitVer(x.name).ver||0)-(splitVer(y.name).ver||0));if(a.length<2)continue;
+      const keep=a[0],tagged=c=>(Array.isArray(c.tiles)?c.tiles:(c.photo?[{id:uid(),front:c.photo,back:null,coats:''}]:[])).map(t=>({...t,ver:t.ver||splitVer(c.name).ver||''}));
+      keep.tiles=a.flatMap(tagged).sort((x,y)=>(Number(x.ver)||1)-(Number(y.ver)||1));keep.name=splitVer(keep.name).base;keep.photo=keep.tiles[0]?.front||keep.photo||null;save('combos',keep);
+      for(const c of a.slice(1)){for(const p of S.pieces.values())if((p.layers||[]).some(l=>l.combo===c.id)){p.layers.forEach(l=>{if(l.combo===c.id)l.combo=keep.id});save('pieces',p)}remove('combos',c.id)}nm++}
+    go.remove();box.querySelectorAll('.tdy,section').forEach(x=>x.remove());q('#tdMsg').textContent=`Done: ${nf} combo${nf===1?'':'s'} repaired, ${nc} tile${nc===1?'':'s'} converted to combos, ${nv} glaze version${nv===1?'':'s'} joined, ${nm} combo group${nm===1?'':'s'} combined, ${nd} duplicate${nd===1?'':'s'} merged, ${nu} unused glaze${nu===1?'':'s'} deleted.`;q('#tdBack').textContent='← Done';render()};
+}
 
 /* ---------- bulk import of test tiles ---------- */
 async function importTiles(files){
   files=files.filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));if(!files.length)return;
   const box=openSheet('import','x'+uid());box.innerHTML=`<div class="shd"><button id="imBack">← Cancel</button><b style="font:600 20px Outfit,sans-serif;flex:1">Import test tiles</b></div><div class="sbody"><p id="imMsg">Reading ${files.length} photos…</p><div id="imList"></div></div>`;
   const q=s=>box.querySelector(s);let cancelled=false;q('#imBack').onclick=()=>{cancelled=true;groups.forEach(g=>g.scans.forEach(s=>s.close()));closeSheet()};
-  const map=new Map();for(const f of files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))){const label=parseName(f.name),k=label.toLowerCase();if(!map.has(k))map.set(k,{label,files:[]});map.get(k).files.push(f)}
+  const nmOf=new Map(files.map(f=>[f,parseName(f.name)])),allN=new Set([...nmOf.values()].map(x=>x.toLowerCase()));
+  const map=new Map();for(const f of files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))){let label=nmOf.get(f);if(/\s1$/.test(label)&&allN.has(label.toLowerCase().slice(0,-2)))label=label.slice(0,-2);const k=label.toLowerCase();if(!map.has(k))map.set(k,{label,files:[]});map.get(k).files.push(f)}
   const groups=[];for(const g of map.values())for(let i=0;i<g.files.length;i+=2)groups.push({label:g.label,files:g.files.slice(i,i+2),scans:[],on:true});
   let n=0;for(const g of groups){if(cancelled)return;for(const f of g.files){g.scans.push(await scanTile(f));n++;if(n%4===0)q('#imMsg').textContent=`Reading photo ${n} of ${files.length}…`}
     if(g.scans[1]&&g.scans[1].sat>g.scans[0].sat){g.files.reverse();g.scans.reverse()}
-    g.kind=COMBO_RE.test(parseCoats(g.label).name)?'combo':'glaze'}
-  const desc=g=>{if(g.kind==='combo'){const parts=g.label.split(COMBO_RE).map(p=>{const c=parseCoats(p),sb=splitBrand(c.name);return sb.name+(c.coats?' ×'+c.coats:'')});return'Combo: '+(/\s+(?:over|on top of|on)\s+/i.test(g.label)?parts.join(' over '):parts.join(', then '))}
-    const c=parseCoats(g.label),sb=splitBrand(c.name),ex=findGlaze(sb.name,sb.brand);return`${ex?'Adds to':'New glaze'}: ${sb.brand?sb.brand+' ':''}${sb.name}${c.coats?' · '+c.coats+' coats':''}`};
+    g.kind=COMBO_RE.test(tileInfo(g.label).name)?'combo':'glaze'}
+  const pre=()=>[...S.glazes.values(),...groups.filter(x=>x.kind!=='combo').map(x=>({name:splitBrand(tileInfo(x.label).name).name,brand:''}))];
+  const desc=g=>{const ti=tileInfo(g.label),vv=ti.ver?' · version '+ti.ver:'';if(g.kind==='combo'&&!COMBO_RE.test(ti.name)){const m=matchParts(ti.name,pre());return m.parts.length>=2?'Combo: '+m.parts.map(x=>x.name).join(' → ')+vv+(m.left.length?' (not matched: '+m.left.join(' ')+')':''):'Combo: couldn’t find your glaze names in this. Add “over”, “+” or “/” between them, e.g. “opal mist / cas”.'}
+    if(g.kind==='combo'){const parts=ti.name.split(COMBO_RE).map(p=>{const c=parseCoats(p),sb=splitBrand(c.name);return sb.name+(c.coats?' ×'+c.coats:'')});return'Combo: '+(/\s+(?:over|on top of|on)\s+/i.test(ti.name)?parts.join(' over '):parts.join(', then '))+vv}
+    const sb=splitBrand(ti.name),ex=findGlaze(sb.name,sb.brand);return`${ex?'Adds to':'New glaze'}: ${sb.brand?sb.brand+' ':''}${sb.name}${ti.coats?' · '+ti.coats+' coats':''}${vv}`};
   const row=(g,i)=>`<div class="imr" data-i="${i}"><input type="checkbox" data-k="on" ${g.on?'checked':''} aria-label="Include"><div class="imth">${g.scans.map(s=>s.thumb?`<img alt="" src="${esc(s.thumb)}">`:'<span></span>').join('')}</div>
     <div class="imf"><input data-k="label" value="${esc(g.label)}" aria-label="Name from the file"><div class="imm"><select data-k="kind" aria-label="Tile type"><option value="glaze"${g.kind==='glaze'?' selected':''}>Single glaze</option><option value="combo"${g.kind==='combo'?' selected':''}>Combo</option></select>${g.files[1]?'<button class="ghost" data-k="swap" aria-label="Swap front and back">⇄</button>':''}<span class="dot" style="background:${esc(g.scans[0].color||'#999')}"></span></div><small class="imd">${esc(desc(g))}</small></div></div>`;
   const nG=groups.filter(g=>g.kind==='glaze').length;
-  q('#imMsg').innerHTML=`<b>${groups.length} tiles</b> from ${files.length} photos. Fronts and backs are paired by file name (“ivy x2” with “ivy x2 1”); the more colourful photo is taken as the front. Coats come from “x2”-style names, and names with “over”, “+” or “/” become combos. Check the list, fix any names, then import.<br><button class="pri" id="imGo" style="margin-top:10px">Import ${groups.length} tiles</button>`;
+  q('#imMsg').innerHTML=`<b>${groups.length} tiles</b> from ${files.length} photos. Fronts and backs are paired by file name (“ivy x2” with “ivy x2 1”); the more colourful photo is taken as the front. Coats come from “x2”-style names, a number at the end (“oatmeal cas 3”) is a version, and versions of the same glaze or combo become extra tiles on it. Names with “over”, “+” or “/” become combos. Check the list, fix any names, then import.<br><button class="pri" id="imGo" style="margin-top:10px">Import ${groups.length} tiles</button>`;
   q('#imList').innerHTML=groups.map(row).join('');
   q('#imList').addEventListener('input',e=>{const r=e.target.closest('.imr');if(!r)return;const g=groups[Number(r.dataset.i)],k=e.target.dataset.k;if(k==='label'){g.label=e.target.value;r.querySelector('.imd').textContent=desc(g)}if(k==='on'){g.on=e.target.checked;q('#imGo').textContent=`Import ${groups.filter(x=>x.on).length} tiles`}});
   q('#imList').addEventListener('change',e=>{const r=e.target.closest('.imr');if(!r)return;const g=groups[Number(r.dataset.i)];if(e.target.dataset.k==='kind'){g.kind=e.target.value;r.querySelector('.imd').textContent=desc(g)}});
   q('#imList').addEventListener('click',e=>{const b=e.target.closest('[data-k=swap]');if(!b)return;const r=b.closest('.imr'),i=Number(r.dataset.i),g=groups[i];g.files.reverse();g.scans.reverse();r.outerHTML=row(g,i)});
-  q('#imGo').onclick=async()=>{q('#imGo').disabled=true;const todo=groups.filter(g=>g.on),created=new Map(),touchedG=new Set(),combos=[];let done=0;
+  q('#imGo').onclick=async()=>{q('#imGo').disabled=true;const todo=[...groups.filter(g=>g.on&&g.kind!=='combo'),...groups.filter(g=>g.on&&g.kind==='combo')],created=new Map(),touchedG=new Set(),combos=[];let done=0;
     try{for(const g of todo){if(cancelled)return;q('#imMsg').textContent=`Saving tile ${++done} of ${todo.length}…`;
       const front=await putPhoto(g.files[0]),back=g.files[1]?await putPhoto(g.files[1]):null;
-      if(g.kind==='combo'){const topFirst=/\s+(?:over|on top of|on)\s+/i.test(g.label);let parts=g.label.split(COMBO_RE).filter(s=>s.trim());if(topFirst)parts=parts.reverse();
-        const layers=parts.map(p=>{const{g:gl,coats}=glazeFor(p,created);touchedG.add(gl);return{id:uid(),glaze:gl.id,coats:coats||1,method:'Brush',y0:0,y1:100,edge:'clean'}});
-        combos.push({id:uid(),name:tcase(g.label.replace(/\s+/g,' ').trim()),layers,notes:'',color:g.scans[0].color||'',tiles:[{id:uid(),front,back,coats:''}],photo:front,created:Date.now()})}
-      else{const{g:gl,coats}=glazeFor(g.label,created);gl.tiles=Array.isArray(gl.tiles)?gl.tiles:(gl.photo?[{id:uid(),front:gl.photo,back:null,coats:''}]:[]);
-        gl.tiles.push({id:uid(),front,back,coats:coats||''});if(!gl.photo)gl.photo=front;if((!gl.color||gl.color==='#9a9a9a')&&g.scans[0].color)gl.color=g.scans[0].color;touchedG.add(gl)}}
+      const ti=tileInfo(g.label);
+      if(g.kind==='combo'){const ex=[...S.combos.values(),...combos].find(c=>nrm(splitVer(c.name).base)===nrm(ti.name));
+        if(ex){ex.tiles=Array.isArray(ex.tiles)?ex.tiles:(ex.photo?[{id:uid(),front:ex.photo,back:null,coats:''}]:[]);ex.tiles.push({id:uid(),front,back,coats:'',ver:ti.ver||''});if(!ex.photo)ex.photo=front;if(!combos.includes(ex))combos.push(ex);continue}
+        const topFirst=/\s+(?:over|on top of|on)\s+/i.test(ti.name);let parts=ti.name.split(COMBO_RE).filter(s=>s.trim());if(topFirst)parts=parts.reverse();
+        const sm=parts.length===1?matchParts(ti.name,[...S.glazes.values(),...created.values()]):null;
+        const layers=sm&&sm.parts.length>=2?sm.parts.map(gl=>({id:uid(),glaze:gl.id,coats:1,method:'Brush',y0:0,y1:100,edge:'clean'})):parts.map(p=>{const{g:gl,coats}=glazeFor(p,created);touchedG.add(gl);return{id:uid(),glaze:gl.id,coats:coats||1,method:'Brush',y0:0,y1:100,edge:'clean'}});
+        combos.push({id:uid(),name:tcase(ti.name),layers,notes:sm&&sm.parts.length>=2&&sm.left.length?'From the file name, not matched: '+sm.left.join(' '):'',color:g.scans[0].color||'',tiles:[{id:uid(),front,back,coats:'',ver:ti.ver||''}],photo:front,created:Date.now()})}
+      else{const{g:gl}=glazeFor(ti.name,created);gl.tiles=Array.isArray(gl.tiles)?gl.tiles:(gl.photo?[{id:uid(),front:gl.photo,back:null,coats:''}]:[]);
+        gl.tiles.push({id:uid(),front,back,coats:ti.coats||'',ver:ti.ver||''});if(!gl.photo)gl.photo=front;if((!gl.color||gl.color==='#9a9a9a')&&g.scans[0].color)gl.color=g.scans[0].color;touchedG.add(gl)}}
       touchedG.forEach(gl=>save('glazes',gl));combos.forEach(c=>save('combos',c));
       groups.forEach(g=>g.scans.forEach(s=>s.close()));
       const nNew=[...created.values()].length;q('#imMsg').innerHTML=`Imported ${todo.length} tiles: ${nNew} new glaze${nNew===1?'':'s'}, ${touchedG.size-nNew>0?(touchedG.size-nNew)+' existing glaze'+(touchedG.size-nNew===1?'':'s')+' updated, ':''}${combos.length} combo${combos.length===1?'':'s'}. Swatch colours were picked automatically; open any glaze to fine-tune it.`;
