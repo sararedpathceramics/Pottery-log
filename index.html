@@ -18,6 +18,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f7f4ee,#111719);--card:light-dark(#fff,#1a2326);--ink:light-dark(#1b2a2e,#e9eeec);--mute:light-dark(#5d6b6e,#9fb0b1);--line:light-dark(#e2ddd2,#2c3a3d);--teal:light-dark(#1d5d69,#1f5662);--teal2:light-dark(#2e7d8b,#5fb3bf);--cel:light-dark(#cfe4e0,#24413f);--bee:#f4b400;--clay:light-dark(#e9e1d3,#3a3631);--danger:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Outfit,Figtree,sans-serif;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -125,6 +126,7 @@ footer{max-width:1240px;margin:auto;padding:0 16px 40px;color:var(--mute);font-s
 .mapbox.draw svg{touch-action:none;cursor:crosshair}
 .maptools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .maptools button[aria-pressed=true]{background:var(--teal);color:#fff}
+.tgt{align-items:center;padding-top:4px;border-top:1px solid var(--line)}.tgt>span{font-size:14px;color:var(--mute);font-weight:500}
 .ll{display:grid;gap:6px;margin-top:12px}
 .li{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 4px 2px 10px}
 .li.sel{border-color:var(--teal2);box-shadow:0 0 0 2px var(--teal2)}
@@ -325,7 +327,7 @@ function mapSVG(p,o={}){
     const shape=Q.egg?`<path d="${eggPath(Q.x,Q.y,Q.w,Q.h)}"`:`<rect x="${Q.x}" y="${Q.y}" width="${Q.w}" height="${Q.h}" rx="7"`;
     defs+=`<clipPath id="c${qi}">${shape}/></clipPath>`;
     body+=`<text x="${Q.x}" y="${Q.y-8}" font-size="10" fill="currentColor" opacity=".7">${esc(Q.label)}</text>`;
-    body+=`${shape} class="pan" data-side="${Q.side}" fill="var(--clay)" stroke="currentColor" stroke-opacity=".25"/>`;
+    body+=`${shape} class="pan" data-side="${Q.side}" fill="var(--clay)" ${o.target&&onSide(o.target,Q.side)?'stroke="var(--bee)" stroke-width="2.5"':'stroke="currentColor" stroke-opacity=".25"'}/>`;
     if(Q.side==='out'&&p.niche)body+=`<path d="${eggPath(Q.x+Q.w*.4,Q.y+Q.h*.3,Q.w*.2,Q.h*.48)}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/>`;
     if(Q.side==='out')body+=`<line x1="${Q.x+Q.w/2}" y1="${Q.y+Q.h}" x2="${Q.x+Q.w/2}" y2="${Q.y+Q.h+5}" stroke="currentColor" opacity=".5"/><text x="${Q.x+Q.w/2}" y="${Q.y+Q.h+15}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".6">front</text>`;
     body+=`<g clip-path="url(#c${qi})">`;
@@ -430,7 +432,7 @@ function openPiece(id){
   if(!p)p={id:uid(),name:'',kind:'vessel',form:'Mug',clay:'',collection:'',stages:{},layers:[],photos:[],bisque:'',glazeF:'',notes:'',result:'',fav:false,created:Date.now()};
   p.layers=p.layers||[];p.photos=p.photos||[];p.stages=p.stages||{};
   const box=openSheet('pieces',p.id);
-  let sel=p.layers[0]?.id||null,draw=false;
+  let sel=p.layers[0]?.id||null,draw=false,target=(p.layers[0]&&p.layers[0].side)||'out';
   const touch=()=>save('pieces',p);
   box.innerHTML=`<div class="shd"><button id="pBack" aria-label="Close">← Done</button><input id="pName" placeholder="Name this piece" aria-label="Piece name"><button id="pFav" aria-label="Favourite combo" aria-pressed="false">☆</button></div>
   <div class="sbody">
@@ -443,9 +445,9 @@ function openPiece(id){
 
    <section class="sec2"><h2>Glaze map</h2><p class="hint" id="mapHint"></p>
     <div class="mapbox" id="mapBox"><div id="mapSvg"></div>
-     <div class="maptools"><button class="pri" id="addL">+ Add layer</button><button class="ghost" id="drawL" aria-pressed="false">Draw a zone</button><button class="sec" id="addC">+ Add combo</button><button class="ghost" id="saveC">Save as combo</button></div></div>
+     <div class="maptools tgt" id="tWrap"><span>Add to</span><div class="seg" id="tSide"></div></div><div class="maptools"><button class="pri" id="addL">+ Add layer</button><button class="ghost" id="drawL" aria-pressed="false">Draw a zone</button><button class="sec" id="addC">+ Add combo</button><button class="ghost" id="saveC">Save as combo</button></div></div>
     <div class="ll" id="lList"></div>
-    <div id="lEd"></div>
+    <div id="lEd" class="led"></div>
     <div class="summ" id="summ" style="margin-top:12px"></div>
    </section>
 
@@ -481,16 +483,16 @@ function openPiece(id){
 
   /* map */
   function refreshMap(){
-    q('#mapHint').textContent=p.kind==='tile'?'Layers stack in the order applied: layer 1 is closest to the clay. Ranges run top to bottom and left to right.':'The outside is unrolled like a label: both edges sit at the handle and the middle is the front. Ranges run from the rim (0%) to the foot (100%). Layer 1 is closest to the clay.'+(p.niche?' The niche panel is the egg’s inside, top to bottom and left to right; the dashed egg on the outside shows where it sits.':'');
-    q('#mapSvg').innerHTML=mapSVG(p,{sel});
+    q('#mapHint').textContent=p.kind==='tile'?'Layers stack in the order applied: layer 1 is closest to the clay. Ranges run top to bottom and left to right.':'The outside is unrolled like a label: both edges sit at the handle and the middle is the front. Choose where with “Add to” (that panel is outlined), then add a layer or combo. Ranges run from the rim (0%) to the foot (100%). Layer 1 is closest to the clay.'+(p.niche?' The niche panel is the egg’s inside, top to bottom and left to right; the dashed egg on the outside shows where it sits.':'');
+    q('#mapSvg').innerHTML=mapSVG(p,{sel,target:p.kind==='tile'?null:target});drawTarget();
     q('#lList').innerHTML=p.layers.map((l,i)=>`<div class="li${l.id===sel?' sel':''}"><span class="dot" style="${lStyle(l)}"></span><button class="nm" data-pick="${esc(l.id)}">${i+1}. ${esc(gName(l))} ×${l.coats||1}<br><small style="color:var(--mute)">${esc(sideTxt(l,p)+rangeTxt(l.y0,l.y1,p.kind==='tile'))}</small></button><button class="ar" data-mv="-1" data-id="${esc(l.id)}" aria-label="Apply earlier (move under)" ${i?'':'disabled'}>↑</button><button class="ar" data-mv="1" data-id="${esc(l.id)}" aria-label="Apply later (move over)" ${i<p.layers.length-1?'':'disabled'}>↓</button></div>`).join('');
     q('#summ').innerHTML=p.layers.length?`<b>Application order</b><ol>${p.layers.map((l,i)=>`<li>${esc(layerLine(l,i,p))}</li>`).join('')}</ol>`:'No glaze layers yet. Add a layer, or turn on Draw a zone and drag across the diagram.';
   }
   q('#lList').addEventListener('click',e=>{const pk=e.target.closest('[data-pick]');if(pk){sel=pk.dataset.pick;refreshMap();buildEd();return}
     const mv=e.target.closest('[data-mv]');if(mv){const i=p.layers.findIndex(l=>l.id===mv.dataset.id),j=i+Number(mv.dataset.mv);if(j<0||j>=p.layers.length)return;[p.layers[i],p.layers[j]]=[p.layers[j],p.layers[i]];touch();refreshMap()}});
-  function newLayer(over){const last=p.layers[p.layers.length-1];const l={id:uid(),glaze:last?.glaze||'',label:'',side:'out',y0:0,y1:100,x0:0,x1:100,coats:2,method:'Brush',edge:'clean',note:'',...over};p.layers.push(l);sel=l.id;touch();refreshMap();buildEd();q('#lEd').scrollIntoView({block:'nearest',behavior:'smooth'})}
+  function newLayer(over){const last=p.layers[p.layers.length-1];const l={id:uid(),glaze:last?.glaze||'',label:'',side:p.kind==='tile'?'out':target,y0:0,y1:100,x0:0,x1:100,coats:2,method:'Brush',edge:'clean',note:'',...over};p.layers.push(l);sel=l.id;touch();refreshMap();buildEd();q('#lEd').scrollIntoView({block:'nearest',behavior:'smooth'})}
   q('#addL').onclick=()=>newLayer({});
-  q('#addC').onclick=async()=>{const r=await chooseCombo(p);if(!r||!r.combo)return;let first=null;
+  q('#addC').onclick=async()=>{const r=await chooseCombo(p,p.kind==='tile'?'out':target);if(!r||!r.combo)return;let first=null;
     for(const l of r.combo.layers||[]){const n={id:uid(),glaze:l.glaze||'',label:'',side:r.side,y0:Number(l.y0)||0,y1:Number(l.y1)||100,x0:0,x1:100,coats:Number(l.coats)||1,method:l.method||'Brush',edge:l.edge||'clean',note:'',combo:r.combo.id};p.layers.push(n);first=first||n.id}
     if(first){sel=first;touch();refreshMap();buildEd()}};
   q('#saveC').onclick=()=>{const cur=p.layers.find(l=>l.id===sel);const sd=cur?(cur.side||'out'):'out';const ls=p.layers.filter(l=>p.kind==='tile'||(l.side||'out')===sd);
@@ -514,13 +516,16 @@ function openPiece(id){
   mapEl.addEventListener('pointerup',endDrag);mapEl.addEventListener('pointercancel',()=>{drag=null;refreshMap()});
 
   /* layer editor */
-  function buildEd(){
+  function drawTarget(){const w=q('#tWrap');if(!w)return;if(p.kind==='tile'){w.hidden=true;return}w.hidden=false;if(target==='niche'&&!p.niche)target='out';
+    const o=[['out','Outside'],['in','Inside'],...(p.niche?[['niche','Niche']]:[]),['both','Inside + outside']];q('#tSide').innerHTML=o.map(([v,t])=>`<button data-v="${v}" aria-pressed="${v===target}">${t}</button>`).join('')}
+  q('#tSide').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;target=b.dataset.v;q('#mapSvg').innerHTML=mapSVG(p,{sel,target});drawTarget()};
+  function buildEd(){{const cl=p.layers.find(x=>x.id===sel);if(cl&&p.kind!=='tile'&&target!==(cl.side||'out')){target=cl.side||'out';q('#mapSvg').innerHTML=mapSVG(p,{sel,target});drawTarget()}}
     const l=p.layers.find(x=>x.id===sel);const ed=q('#lEd');
     if(!l){ed.innerHTML='';ed.style.display='none';return}ed.style.display='';
     const idx=p.layers.indexOf(l)+1,tile=p.kind==='tile';
     const gl=[...S.glazes.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
     ed.innerHTML=`<h3>Layer ${idx}</h3>
-     <div class="f2"><label>Glaze<select id="lG">${gl.map(g=>`<option value="${esc(g.id)}"${g.id===l.glaze?' selected':''}>${esc(g.name||'Unnamed')}</option>`).join('')}<option value=""${l.glaze?'':' selected'}>${gl.length?'Not in my glaze list':'Choose…'}</option><option value="__new">+ Add a new glaze…</option></select></label>
+     <div class="f2"><label>Glaze <span class="dot" id="lGs" style="${lStyle(l)};vertical-align:-2px"></span><select id="lG">${gl.map(g=>`<option value="${esc(g.id)}"${g.id===l.glaze?' selected':''}>${esc(g.name||'Unnamed')}</option>`).join('')}<option value=""${l.glaze?'':' selected'}>${gl.length?'Not in my glaze list':'Choose…'}</option><option value="__new">+ Add a new glaze…</option></select></label>
      <label>Method<select id="lM">${METHODS.map(m=>`<option${m===l.method?' selected':''}>${m}</option>`).join('')}</select></label></div>
      <div id="lNew" class="f2" hidden><label>New glaze name<input id="lNn" placeholder="e.g. Floating blue"></label><label>Swatch<input type="color" id="lNc" value="#3f7f8c"></label><button class="sec" id="lNadd" style="align-self:end">Add to my glazes</button></div>
      ${tile?'':`<div><label>Where</label><div class="seg" id="lS">${[['out','Outside'],['in','Inside'],...(p.niche?[['niche','Niche']]:[]),['both','Inside + outside']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${(l.side||'out')===v}">${t}</button>`).join('')}</div></div>`}
@@ -535,9 +540,9 @@ function openPiece(id){
     const e=s=>ed.querySelector(s);
     e('#lNote').value=l.note||'';e('#lNote').oninput=ev=>{l.note=ev.target.value;touch();refreshMap()};
     e('#lM').onchange=ev=>{l.method=ev.target.value;touch();refreshMap()};
-    e('#lG').onchange=ev=>{if(ev.target.value==='__new'){e('#lNew').hidden=false;e('#lNn').focus();return}e('#lNew').hidden=true;l.glaze=ev.target.value;touch();refreshMap()};
+    e('#lG').onchange=ev=>{if(ev.target.value==='__new'){e('#lNew').hidden=false;e('#lNn').focus();return}e('#lNew').hidden=true;l.glaze=ev.target.value;e('#lGs').setAttribute('style',lStyle(l)+';vertical-align:-2px');touch();refreshMap()};
     e('#lNadd').onclick=()=>{const n=e('#lNn').value.trim();if(!n){e('#lNn').focus();return}const g={id:uid(),name:n,color:e('#lNc').value,kind:l.method==='Wax resist'?'Wax / resist':'Glaze',brand:'',code:'',cone:'',notes:''};save('glazes',g);l.glaze=g.id;touch();refreshMap();buildEd()};
-    if(!tile)e('#lS').onclick=ev=>{const b=ev.target.closest('[data-v]');if(!b)return;l.side=b.dataset.v;touch();refreshMap();e('#lS').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+    if(!tile)e('#lS').onclick=ev=>{const b=ev.target.closest('[data-v]');if(!b)return;l.side=b.dataset.v;target=l.side;touch();refreshMap();e('#lS').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
     e('#lE').onclick=ev=>{const b=ev.target.closest('[data-v]');if(!b)return;l.edge=b.dataset.v;touch();refreshMap();e('#lE').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
     const setC=d=>{l.coats=clamp((l.coats||1)+d,1,9);e('#cO').textContent=l.coats;touch();refreshMap()};e('#cM').onclick=()=>setC(-1);e('#cP').onclick=()=>setC(1);
     const keys=['y0','y1','x0','x1'];
@@ -779,11 +784,11 @@ function openCombo(id,seed){
   q('#cDel').onclick=async()=>{if(await ask(`Delete the combo “${c.name||'unnamed'}”? Pieces keep their layers.`)){(c.tiles||[]).forEach(t=>{dropPhoto(t.front);dropPhoto(t.back)});if(!(c.tiles||[]).length)dropPhoto(c.photo);closeSheet();remove('combos',c.id)}};
   if(isNew){touch();setTimeout(()=>q('#cName').focus(),50)}
 }
-function chooseCombo(p){return new Promise(res=>{
-  const ov=document.createElement('div');ov.className='sheet';ov.style.zIndex=55;let side=p.kind==='tile'?'out':'out';
+function chooseCombo(p,fixed){return new Promise(res=>{
+  const ov=document.createElement('div');ov.className='sheet';ov.style.zIndex=55;let side=fixed||'out';
   const cs=[...S.combos.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   const sides=[['out','Outside'],['in','Inside'],...(p.niche?[['niche','Niche']]:[])];
-  ov.innerHTML=`<div class="sin" style="max-width:560px"><div class="shd"><button data-x>← Cancel</button><b style="font:600 20px Outfit,sans-serif">Add a combo</b></div><div class="sbody">${cs.length?`${p.kind==='tile'?'':`<div><label>Apply to</label><div class="seg" id="ccS">${sides.map(([v,t])=>`<button data-v="${v}" aria-pressed="${v==='out'}">${t}</button>`).join('')}</div></div>`}<div>${cs.map(c=>`<button class="row" data-c="${esc(c.id)}">${comboThumb(c)}<span class="tx"><b>${esc(c.name||'Unnamed combo')}</b><small>${esc(comboTxt(c))}</small></span></button>`).join('')}</div>`:'<p>No combos saved yet. Add them in the Glazes tab, or tap “Save as combo” on a piece that has the layers you want.</p>'}</div></div>`;
+  ov.innerHTML=`<div class="sin" style="max-width:560px"><div class="shd"><button data-x>← Cancel</button><b style="font:600 20px Outfit,sans-serif">Add a combo</b></div><div class="sbody">${cs.length?`${p.kind==='tile'||fixed?'':`<div><label>Apply to</label><div class="seg" id="ccS">${sides.map(([v,t])=>`<button data-v="${v}" aria-pressed="${v==='out'}">${t}</button>`).join('')}</div></div>`}<div>${cs.map(c=>`<button class="row" data-c="${esc(c.id)}">${comboThumb(c)}<span class="tx"><b>${esc(c.name||'Unnamed combo')}</b><small>${esc(comboTxt(c))}</small></span></button>`).join('')}</div>`:'<p>No combos saved yet. Add them in the Glazes tab, or tap “Save as combo” on a piece that has the layers you want.</p>'}</div></div>`;
   document.body.appendChild(ov);hydrate(ov);
   const done=v=>{ov.remove();res(v)};
   ov.addEventListener('click',e=>{if(e.target.closest('[data-x]'))return done(null);const s=e.target.closest('#ccS [data-v]');if(s){side=s.dataset.v;ov.querySelectorAll('#ccS button').forEach(b=>b.setAttribute('aria-pressed',b===s));return}
