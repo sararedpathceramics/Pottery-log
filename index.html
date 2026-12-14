@@ -190,6 +190,8 @@ main .gtop{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var
 main .gtop .seg{flex:0 0 auto}main .gtop input{flex:1 1 180px}
 .tdy{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:15px;color:var(--ink)}
 .tdy input{width:22px;min-height:22px;margin:2px 0 0;flex:none}
+main .bchips{display:flex;flex-wrap:nowrap;gap:6px;margin:0 0 12px;padding-bottom:4px}main .bchips button{flex:none;min-height:38px;font-size:14px}
+.row.nb{flex-wrap:wrap;padding:6px 10px}.row.nb .nbb{display:flex;gap:12px;align-items:center;flex:1 1 220px;text-align:left;padding:0;min-height:44px}.row.nb select{flex:0 1 170px;width:auto}
 main .tabh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 main .tabh h2{font-size:26px}
 .row img.sw{display:block}
@@ -239,7 +241,8 @@ const STAGES=[['made','Made (thrown / built)'],['trimmed','Trimmed'],['attached'
 const SHORT={planned:'Planned',made:'Made',trimmed:'Trimmed',attached:'Add-ons',dry:'Bone dry',bisqued:'Bisqued',glazed:'Glazed',fired:'Glaze fired',done:'Finished'};
 const METHODS=['Brush','Dip','Pour','Spray','Sponge','Trail','Wax resist','Wipe back'];
 const EDGES=[['clean','Clean line'],['wavy','Wavy / dip line'],['drip','Drips'],['feather','Feathered']];
-const GKINDS=['Glaze','Underglaze','Wax / resist','Slip','Stain / oxide','Other'];
+const GKINDS=['Glaze','Underglaze','Custom mix','Wax / resist','Slip','Stain / oxide','Other'];
+const MY_BRANDS=['Amaco','Coyote','Mayco','Laguna','Spectrum','Pottery Supply House','Tucker’s'];
 const FTYPES=['Glaze','Bisque','Test','Other'];
 
 const S={pieces:new Map(),glazes:new Map(),firings:new Map(),kilns:new Map(),combos:new Map()};const NC=Object.keys(S).length;
@@ -383,21 +386,26 @@ function render0(){
     el.innerHTML=`<div class="bar"><label>Collection<select id="bc">${opts(cs.map(c=>[c,c]),F.bcoll,'All pieces')}</select></label></div><div class="board">${cols.map(([k,t])=>{const items=ps.filter(p=>stageOf(p)===k);return`<section class="col"><h3><span>${esc(t)}</span><span>${items.length}</span></h3>${items.map(p=>{const ni=k==='planned'?0:STAGES.findIndex(s=>s[0]===k)+1;const nx=STAGES[ni];return`<div class="bc"><b data-open="${esc(p.id)}">${esc(p.name||'Untitled')}</b><small>${esc([p.form,p.collection].filter(Boolean).join(' · '))}${stageDate(p)?' · since '+esc(fmtD(stageDate(p))):''}</small>${nx?`<button class="sec" data-adv="${esc(p.id)}">→ ${esc(SHORT[nx[0]])}</button>`:''}</div>`}).join('')}</section>`}).join('')}</div>`;
     $('#bc').onchange=e=>{F.bcoll=e.target.value;render()};
   }else if(v==='glazes'){
-    if(!el.querySelector('#glist')){el.innerHTML=`<div id="gwrap"><div class="gtop"><div class="seg" id="gTabs"></div><input id="gq" type="search" placeholder="Search this list" aria-label="Search this list"></div><div id="gTidy"></div><div class="tabh"><span class="peek" id="gCount"></span><div class="up" id="gAct"></div></div><div id="glist"></div></div>`;const gw=$('#gwrap');
+    if(!el.querySelector('#glist')){el.innerHTML=`<div id="gwrap"><div class="gtop"><div class="seg" id="gTabs"></div><input id="gq" type="search" placeholder="Search this list" aria-label="Search this list"></div><div id="gTidy"></div><div class="seg bchips scroll" id="gBr"></div><div class="tabh"><span class="peek" id="gCount"></span><div class="up" id="gAct"></div></div><div id="glist"></div></div>`;const gw=$('#gwrap');
       $('#gq').value=F.gq||'';$('#gq').oninput=e=>{F.gq=e.target.value;render()};
       $('#gTabs').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;F.gtab=b.dataset.v;render();window.scrollTo(0,0)};
       gw.addEventListener('change',e=>{if(e.target.id==='impTiles'){const fs=[...e.target.files];e.target.value='';importTiles(fs)}});
-      gw.addEventListener('click',e=>{if(e.target.closest('#tidyBtn'))openTidy()})}
+      gw.addEventListener('click',e=>{if(e.target.closest('#tidyBtn'))openTidy();const b=e.target.closest('#gBr [data-v]');if(b){F.gbrand=b.dataset.v;render()}});
+      gw.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.setbrand;if(!id)return;const g=S.glazes.get(id);if(!g||!e.target.value)return;if(e.target.value==='__custom')g.kind='Custom mix';else g.brand=e.target.value;save('glazes',g)})}
     const tab=F.gtab==='combos'?'combos':'glazes',qq=nrm(F.gq||''),use=usage();
     const cu={};for(const p of S.pieces.values())for(const id of new Set((p.layers||[]).map(l=>l.combo).filter(Boolean)))cu[id]=(cu[id]||0)+1;
-    const gl=[...S.glazes.values()].filter(g=>!qq||nrm([g.name,g.brand,g.code,g.notes].join(' ')).includes(qq)).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    const bk=g=>g.kind==='Custom mix'?'__custom':(g.brand||'__none');const bcount={};for(const g of S.glazes.values())bcount[bk(g)]=(bcount[bk(g)]||0)+1;
+    const bsel=F.gbrand&&bcount[F.gbrand]?F.gbrand:'';
+    const gl=[...S.glazes.values()].filter(g=>(!bsel||bk(g)===bsel)&&(!qq||nrm([g.name,g.brand,g.code,g.notes,g.aliases,g.recipe].join(' ')).includes(qq))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
     const cs=[...S.combos.values()].filter(c=>!qq||nrm([c.name,comboTxt(c),c.notes].join(' ')).includes(qq)).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    const bl=[...new Set([...MY_BRANDS,...Object.keys(bcount).filter(k=>!k.startsWith('__')).sort()])].filter(b=>bcount[b]);
+    $('#gBr').hidden=tab!=='glazes'||S.glazes.size<2;$('#gBr').innerHTML=[['','All'],...bl.map(b=>[b,b]),['__custom','Custom mixes'],['__none','No brand']].filter(([v])=>!v||bcount[v]).map(([v,t])=>`<button data-v="${esc(v)}" aria-pressed="${bsel===v}">${esc(t)}${v?' · '+bcount[v]:''}</button>`).join('');
     $('#gTabs').innerHTML=[['glazes',`Glazes (${S.glazes.size})`],['combos',`Combos (${S.combos.size})`]].map(([v,t])=>`<button data-v="${v}" aria-pressed="${tab===v}">${t}</button>`).join('');
     $('#gAct').innerHTML=tab==='glazes'?'<label class="sec tl" style="color:var(--ink)">Import test tiles<input type="file" accept="image/*" multiple id="impTiles"></label><button class="sec" data-newglaze>+ New glaze</button>':'<button class="sec" data-newcombo>+ New combo</button>';
     $('#gCount').textContent=qq?`${tab==='glazes'?gl.length:cs.length} found`:'';
-    const rp=findRepairs();$('#gTidy').innerHTML=rp.n?`<div class="sugg" style="margin-bottom:12px">Some imported combos made stand-in glazes, or there are duplicate empty glazes (${rp.n} to sort out). <button class="pri" id="tidyBtn" style="margin-top:8px">Tidy up</button></div>`:'';
+    const rp=findRepairs();$('#gTidy').innerHTML=rp.n?`<div class="sugg" style="margin-bottom:12px">Tidy up found ${rp.n} thing${rp.n===1?'':'s'} to sort out in your glazes and combos. <button class="pri" id="tidyBtn" style="margin-top:8px">Tidy up</button></div>`:'';
     $('#glist').innerHTML=tab==='glazes'?
-    (gl.length?gl.map(g=>`<button class="row" data-glaze="${esc(g.id)}">${g.photo?imgTag(g.photo,'class="sw" loading="lazy" style="object-fit:cover"'):`<span class="sw" style="${swStyle(g)}"></span>`}<span class="tx"><b><span class="dot" style="${swStyle(g)};vertical-align:-1px"></span> ${esc(g.name||'Unnamed')}</b><small>${esc([g.brand,g.code,g.kind,g.cone?'cone '+g.cone:'',(FINISH.find(x=>x[0]===g.finish)||['',''])[1],...(g.fx||[]).map(f=>(FX.find(x=>x[0]===f)||['',''])[1].toLowerCase()),g.heat==='hot'?'fires best hotter':g.heat==='cool'?'fires best cooler':'',Array.isArray(g.tiles)&&g.tiles.length>1?g.tiles.length+' tiles':''].filter(Boolean).join(' · '))}</small></span><small>${use[g.id]||0} piece${use[g.id]===1?'':'s'}</small></button>`).join(''):qq?'<p>No glazes match.</p>':`<p class="hint">Add each glaze, underglaze and wax you use, or tap Import test tiles and pick a whole folder of tile photos at once. Fronts and backs are paired by file name, coats are read from names like “ivy x2”, and the swatch colour is picked from the front.</p>`):
+    (gl.length?gl.map(g=>{const body=`${g.photo?imgTag(g.photo,'class="sw" loading="lazy" style="object-fit:cover"'):`<span class="sw" style="${swStyle(g)}"></span>`}<span class="tx"><b><span class="dot" style="${swStyle(g)};vertical-align:-1px"></span> ${esc(g.name||'Unnamed')}</b><small>${esc([g.aliases?'“'+g.aliases+'”':'',g.brand,g.code,g.kind,g.cone?'cone '+g.cone:'',(FINISH.find(x=>x[0]===g.finish)||['',''])[1],...(g.fx||[]).map(f=>(FX.find(x=>x[0]===f)||['',''])[1].toLowerCase()),g.heat==='hot'?'fires best hotter':g.heat==='cool'?'fires best cooler':'',Array.isArray(g.tiles)&&g.tiles.length>1?g.tiles.length+' tiles':''].filter(Boolean).join(' · '))}</small></span><small>${use[g.id]||0} piece${use[g.id]===1?'':'s'}</small>`;return bsel==='__none'?`<div class="row nb"><button class="nbb" data-glaze="${esc(g.id)}">${body}</button><select data-setbrand="${esc(g.id)}" aria-label="Set brand for ${esc(g.name||'glaze')}"><option value="">Set brand…</option>${MY_BRANDS.map(x=>`<option>${esc(x)}</option>`).join('')}<option value="__custom">Custom mix</option></select></div>`:`<button class="row" data-glaze="${esc(g.id)}">${body}</button>`}).join(''):qq?'<p>No glazes match.</p>':`<p class="hint">Add each glaze, underglaze and wax you use, or tap Import test tiles and pick a whole folder of tile photos at once. Fronts and backs are paired by file name, coats are read from names like “ivy x2”, and the swatch colour is picked from the front.</p>`):
     (cs.length?cs.map(c=>`<button class="row" data-combo="${esc(c.id)}">${comboThumb(c)}<span class="tx"><b>${esc(c.name||'Unnamed combo')}</b><small>${esc(comboTxt(c))}</small></span><small>${cu[c.id]||0} piece${cu[c.id]===1?'':'s'}</small></button>`).join(''):qq?'<p>No combos match.</p>':`<p class="hint">Save your go-to combinations with their test tile, glazes, coats and coverage. On a piece, “Add combo” drops all of its layers in at once.</p>`);
     hydrate($('#glist'));
   }else{
@@ -712,81 +720,119 @@ async function scanTile(file){
   const bq=[227,216,194],dist=Math.hypot(...[0,1,2].map(k=>parseInt(color.slice(1+2*k,3+2*k),16)-bq[k]));
   return{sat:S+dist/150,color,thumb,close(){if(thumb)URL.revokeObjectURL(thumb)}};
 }
-const BRANDS=['amaco','coyote','mayco','spectrum','duncan','laguna','opulence','speedball','georgies','clay planet','potters choice','sio2','sio-2','standard','seattle pottery supply','minnesota clay'];
+const BRANDS=['amaco','coyote','mayco','spectrum','laguna','pottery supply house','psh','tuckers','tucker’s',"tucker's",'tucker','duncan','opulence','speedball','georgies','clay planet','potters choice','sio2','sio-2','standard','seattle pottery supply','minnesota clay'];
 const tcase=s=>s.replace(/(^|\s)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 function parseName(raw){return String(raw).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim()}
 function splitVer(s){s=String(s||'').trim();const m=s.match(/^(.*\S)\s+(\d{1,2})$/);return m&&!/(?:^|\s)x$/i.test(m[1])?{base:m[1].trim(),ver:Number(m[2])}:{base:s,ver:''}}
 function tileInfo(label){const c=parseCoats(label),v=splitVer(c.name);return{name:v.base,ver:v.ver,coats:c.coats}}
 function parseCoats(s){const m=s.match(/(?:^|\s)x\s*(\d)\b|\b(\d)\s*x(?=\s|$)|\b(\d)\s*coats?\b|×\s*(\d)/i);return{coats:m?Number(m[1]||m[2]||m[3]||m[4]):'',name:(m?s.replace(m[0],' '):s).replace(/\s+/g,' ').trim()}}
-function splitBrand(name){const low=name.toLowerCase();for(const b of BRANDS)if(low.startsWith(b+' ')&&low.length>b.length+1)return{brand:tcase(b),name:tcase(name.slice(b.length+1).trim())};return{brand:'',name:tcase(name)}}
+const BRAND_CANON={psh:'Pottery Supply House','pottery supply house':'Pottery Supply House',tuckers:'Tucker’s','tucker’s':'Tucker’s',"tucker's":'Tucker’s',tucker:'Tucker’s','potters choice':'Amaco'};
+function splitBrand(name){const low=name.toLowerCase();for(const b of BRANDS)if(low.startsWith(b+' ')&&low.length>b.length+1)return{brand:BRAND_CANON[b]||tcase(b),name:tcase(name.slice(b.length+1).trim())};return{brand:'',name:tcase(name)}}
 const COMBO_RE=/\s+(?:over|on top of|on|under)\s+|\s*[+&\/]\s*/i;
 function findGlaze(name,brand){const n=name.toLowerCase(),b=(brand||'').toLowerCase();return[...S.glazes.values()].find(g=>(g.name||'').toLowerCase()===n&&(!b||!g.brand||g.brand.toLowerCase()===b))||[...S.glazes.values()].find(g=>((g.brand?g.brand+' ':'')+(g.name||'')).toLowerCase()===(b?b+' ':'')+n)}
-function glazeFor(part,created){const pc=parseCoats(part),sb=splitBrand(pc.name);let g=findGlaze(sb.name,sb.brand)||created.get((sb.brand+'|'+sb.name).toLowerCase())||[...created.values()].find(x=>x.name.toLowerCase()===sb.name.toLowerCase()&&(!sb.brand||!x.brand||x.brand.toLowerCase()===sb.brand.toLowerCase()));
+function glazeFor(part,created){const pc=parseCoats(part);{const m=matchParts(pc.name,[...S.glazes.values(),...created.values()]);if(m.parts.length===1&&!m.left.length)return{g:resolveParts(m.parts,created)[0],coats:pc.coats}}const sb=splitBrand(pc.name);let g=findGlaze(sb.name,sb.brand)||created.get((sb.brand+'|'+sb.name).toLowerCase())||[...created.values()].find(x=>x.name.toLowerCase()===sb.name.toLowerCase()&&(!sb.brand||!x.brand||x.brand.toLowerCase()===sb.brand.toLowerCase()));
   if(!g){g={id:uid(),name:sb.name,brand:sb.brand,code:'',kind:'Glaze',color:'#9a9a9a',cone:'',notes:'',tiles:[],created:Date.now()};created.set((sb.brand+'|'+sb.name).toLowerCase(),g)}return{g,coats:pc.coats}}
 
 /* ---------- matching glaze names inside a combo name, and tidying imports ---------- */
-const nrm=s=>String(s||'').toLowerCase().replace(/[^\p{L}0-9 ]+/gu,' ').replace(/\s+/g,' ').trim();
+const nrm=s=>String(s||'').toLowerCase().replace(/['’]/g,'').replace(/[^\p{L}0-9 ]+/gu,' ').replace(/\s+/g,' ').trim();
 const hasTile=g=>!!((Array.isArray(g.tiles)&&g.tiles.length)||g.photo);
+// Short names used on tile labels. Each glaze can add its own in “Short names”.
+const ABBR={lj:{name:'Lustrous Jade'},hf:{name:'Honey Flux'},cas:{name:'Alabaster Satin',brand:'Coyote'},reb:{name:'Robin’s Egg Blue'},dg:{name:'Dark Green'},gt:{name:'Green Tea'},rhc:{name:'Running Hot Chowder',brand:'Spectrum'}};
+const UG=new Set(['underglaze','underglazes','ug']);
+const UGNOTE='Has underglaze beneath the glaze.';
+function aliasesOf(g){const a=new Set(String(g.aliases||'').split(/[,;]/).map(nrm).filter(Boolean));const bare=nrm(String(g.name||'').replace(/\(.*?\)/g,''));if(bare&&bare!==nrm(g.name))a.add(bare);
+  for(const[k,v]of Object.entries(ABBR))if(nrm(v.name)===nrm(g.name)||nrm(v.name)===bare||(k==='cas'&&/alabaster/.test(nrm(g.name))))a.add(k);return a}
+const partName=p=>p.abbr?ABBR[p.abbr].name:(p.name||'');
 function matchParts(label,pool){
-  const toks=nrm(parseCoats(label).name).split(' ').filter(Boolean),names=pool.map(g=>({g,n:nrm(g.name),bn:nrm((g.brand?g.brand+' ':'')+g.name)})).filter(x=>x.n);
-  const parts=[],left=[];let i=0;
-  while(i<toks.length){let hit=null,hj=i;
-    for(let j=toks.length;j>i&&!hit;j--){const ph=toks.slice(i,j).join(' ');const m=names.find(x=>x.n===ph||x.bn===ph);if(m){hit=m.g;hj=j}}
-    for(let j=toks.length;j>i&&!hit;j--){const ph=toks.slice(i,j).join(' ');if(ph.length<3)continue;const m=names.find(x=>x.n.startsWith(ph+' ')||(j-i>1&&x.n.startsWith(ph)));if(m){hit=m.g;hj=j}}
-    if(hit){parts.push(hit);i=hj}else{left.push(toks[i]);i++}}
-  return{parts,left};
+  const toks=nrm(parseCoats(label).name).split(' ').filter(Boolean);
+  const names=pool.map(g=>({g,n:nrm(g.name),bn:nrm((g.brand?g.brand+' ':'')+g.name),al:aliasesOf(g)})).filter(x=>x.n);
+  const ini=new Map();for(const x of names){const w=x.n.split(' ');if(w.length>=2){const k=w.map(t=>t[0]).join('');ini.set(k,ini.has(k)&&ini.get(k)!==x.g?null:x.g)}}
+  const parts=[],left=[];let ug=false,i=0;
+  while(i<toks.length){const t=toks[i];if(UG.has(t)){ug=true;i++;continue}
+    let hit=null,hj=i;
+    for(let j=toks.length;j>i&&!hit;j--){const ph=toks.slice(i,j).join(' ');const m=names.find(x=>x.n===ph||x.bn===ph||x.al.has(ph));if(m){hit=m.g;hj=j}}
+    if(!hit&&ABBR[t]){parts.push({abbr:t});i++;continue}
+    if(!hit&&ini.get(t)&&t.length>=2){hit=ini.get(t);hj=i+1}
+    for(let j=toks.length;j>i+1&&!hit;j--){const ph=toks.slice(i,j).join(' ');if(ph.length<5)continue;const m=names.find(x=>x.n.startsWith(ph));if(m){hit=m.g;hj=j}}
+    if(hit){parts.push(hit);i=hj}else{left.push(t);i++}}
+  return{parts,left,ug};
 }
+function resolveParts(parts,created){return parts.map(p=>{if(!p.abbr)return p;const a=ABBR[p.abbr];
+  let g=[...S.glazes.values()].find(x=>aliasesOf(x).has(p.abbr))||findGlaze(a.name,a.brand)||(created&&created.get('abbr:'+p.abbr));
+  if(!g){g={id:uid(),name:a.name,brand:a.brand||'',code:'',kind:'Glaze',color:'#9a9a9a',cone:'',notes:'',tiles:[],aliases:p.abbr.toUpperCase(),created:Date.now()};save('glazes',g);if(created)created.set('abbr:'+p.abbr,g)}return g})}
+const addUg=c=>{if(!/underglaze/i.test(c.notes||''))c.notes=(c.notes?c.notes+'\n':'')+UGNOTE};
 function refsOf(id){let n=0;for(const p of S.pieces.values())for(const l of p.layers||[])if(l.glaze===id)n++;for(const c of S.combos.values())for(const l of c.layers||[])if(l.glaze===id)n++;return n}
+function moveRefs(fromId,toId){for(const p of S.pieces.values())if((p.layers||[]).some(l=>l.glaze===fromId)){p.layers.forEach(l=>{if(l.glaze===fromId)l.glaze=toId});save('pieces',p)}
+  for(const c of S.combos.values())if((c.layers||[]).some(l=>l.glaze===fromId)){c.layers.forEach(l=>{if(l.glaze===fromId)l.glaze=toId});save('combos',c)}}
+const tilesOf=x=>Array.isArray(x.tiles)?x.tiles:(x.photo?[{id:uid(),front:x.photo,back:null,coats:''}]:[]);
 function findRepairs(){
   const comboNames=new Set([...S.combos.values()].map(c=>nrm(c.name))),all=[...S.glazes.values()];
-  const pool=all.filter(g=>hasTile(g)||!comboNames.has(nrm(g.name)));
-  const fix=[],stuck=[];
+  // glazes named by an abbreviation (“LJ”) → the full glaze
+  const abbrG=[];for(const g of all){const k=nrm(g.name);if(!k||k.includes(' '))continue;const to=all.find(x=>x!==g&&aliasesOf(x).has(k));if(to)abbrG.push({g,to});else if(ABBR[k])abbrG.push({g,to:null,k})}
+  const abbrIds=new Set(abbrG.map(a=>a.g.id));
+  const abrand=[];for(const g of all){if(g.brand||abbrIds.has(g.id))continue;for(const k of aliasesOf(g))if(ABBR[k]&&ABBR[k].brand){abrand.push({g,brand:ABBR[k].brand});break}}
+  const pool=all.filter(g=>!abbrIds.has(g.id)&&(hasTile(g)||!comboNames.has(nrm(g.name))));
+  const fix=[],stuck=[],unknown=new Set();const note=m=>m.left.filter(t=>!/^\d+$/.test(t)).forEach(t=>unknown.add(t));
   for(const c of S.combos.values()){if((c.layers||[]).length!==1)continue;const g=S.glazes.get(c.layers[0].glaze);if(!g||hasTile(g)||nrm(g.name)!==nrm(c.name))continue;
-    const m=matchParts(splitVer(g.name).base,pool.filter(x=>x.id!==g.id));if(m.parts.length>=2)fix.push({c,g,parts:m.parts,left:m.left});else stuck.push({c,g})}
-  const skip=new Set(fix.map(f=>f.g.id));
+    const m=matchParts(splitVer(g.name).base,pool.filter(x=>x.id!==g.id));note(m);if(m.parts.length>=2)fix.push({c,g,m});else stuck.push({c,g})}
+  const skip=new Set([...fix.map(f=>f.g.id),...abbrIds]),fixC=new Set(fix.map(f=>f.c.id));
   const dup=[];for(const g of all){if(hasTile(g)||skip.has(g.id))continue;const h=all.find(x=>x!==g&&hasTile(x)&&nrm(x.name)===nrm(g.name));if(h){dup.push({g,h});skip.add(g.id)}}
   stuck.forEach(s=>skip.add(s.g.id));
   const vers=[];for(const g of all){if(!hasTile(g)||skip.has(g.id))continue;const sv=splitVer(g.name);if(!sv.ver)continue;const h=all.find(x=>x!==g&&nrm(x.name)===nrm(sv.base));if(h){vers.push({g,h,ver:sv.ver});skip.add(g.id)}}
-  const conv=[];for(const g of all){if(!hasTile(g)||skip.has(g.id)||comboNames.has(nrm(g.name)))continue;const sv=splitVer(g.name),m=matchParts(sv.base,pool.filter(x=>x.id!==g.id&&nrm(x.name)!==nrm(g.name)&&nrm(x.name)!==nrm(sv.base)));if(m.parts.length>=2&&!m.left.length)conv.push({g,parts:m.parts,base:sv.base,ver:sv.ver})}
+  const conv=[];for(const g of all){if(!hasTile(g)||skip.has(g.id)||comboNames.has(nrm(g.name)))continue;const sv=splitVer(g.name),m=matchParts(sv.base,pool.filter(x=>x.id!==g.id&&nrm(x.name)!==nrm(g.name)&&nrm(x.name)!==nrm(sv.base)));if(m.parts.length>=2&&!m.left.length)conv.push({g,m,base:sv.base,ver:sv.ver})}
+  // combos whose layers don't match what their name says (after abbreviations / underglaze fixes)
+  const relayer=[];for(const c of S.combos.values()){if(fixC.has(c.id)||c.keepLayers)continue;const m=matchParts(splitVer(c.name).base,pool);note(m);if(m.parts.length<2||m.left.length)continue;
+    const cur=(c.layers||[]).map(l=>l.glaze).join('|'),nw=m.parts.map(p=>p.abbr?'?'+p.abbr:p.id).join('|');if(cur!==nw||(m.ug&&!/underglaze/i.test(c.notes||'')))relayer.push({c,m})}
   const byBase=new Map();for(const c of S.combos.values()){const k=nrm(splitVer(c.name).base);if(!byBase.has(k))byBase.set(k,[]);byBase.get(k).push(c)}
   const merge=[...byBase.values()].filter(a=>a.length>1);
   const unused=all.filter(g=>!hasTile(g)&&!skip.has(g.id)&&refsOf(g.id)===0);
-  return{fix,stuck,dup,unused,conv,vers,merge,n:fix.length+dup.length+conv.length+vers.length+merge.length+unused.filter(g=>comboNames.has(nrm(g.name))).length};
+  return{abrand,abbrG,fix,stuck,dup,unused,conv,vers,merge,relayer,unknown:[...unknown].sort(),n:abrand.length+abbrG.length+fix.length+dup.length+conv.length+vers.length+merge.length+relayer.length+unused.filter(g=>comboNames.has(nrm(g.name))).length};
 }
 function openTidy(){
   const r=findRepairs(),comboNames=new Set([...S.combos.values()].map(c=>nrm(c.name)));
   const box=openSheet('tidy','t'+uid());const q=s=>box.querySelector(s);
   const item=(k,i,on,html)=>`<label class="tdy"><input type="checkbox" data-k="${k}" data-i="${i}" ${on?'checked':''}><span>${html}</span></label>`;
+  const pn=m=>m.parts.map(p=>esc(partName(p))+(p.abbr&&![...S.glazes.values()].some(x=>aliasesOf(x).has(p.abbr))?' <small>(new)</small>':'')).join(' → ')+(m.ug?'<br><small>+ note: underglaze beneath</small>':'');
+  const sec=(k,title,hint,html)=>html?`<section class="sec2"><h2>${title}</h2><p class="hint">${hint}</p>${html}</section>`:'';
   box.innerHTML=`<div class="shd"><button id="tdBack">← Cancel</button><b style="font:600 20px Outfit,sans-serif;flex:1">Tidy up glazes</b></div><div class="sbody">
-   ${r.fix.length?`<section class="sec2"><h2>Combos to repair</h2><p class="hint">These were imported as one stand-in glaze. Each will get its real glazes as layers, in the order they appear in the name (first is applied first; reorder in the combo if needed), and the stand-in glaze is deleted.</p>${r.fix.map((f,i)=>item('fix',i,true,`<b>${esc(f.c.name)}</b><br>${f.parts.map(g=>esc(g.name)+(g.brand?' <small>('+esc(g.brand)+')</small>':'')).join(' → ')}${f.left.length?`<br><small>Not matched, kept in the combo’s notes: ${esc(f.left.join(' '))}</small>`:''}`)).join('')}</section>`:''}
-   ${r.conv.length?`<section class="sec2"><h2>Tiles that look like combos</h2><p class="hint">These were imported as one glaze, but their names are made of your other glazes. Converting moves the tiles to a combo with those glazes as layers (first named is applied first), joining any combo of the same name as another version. Coats are set to 1: read the real coats off each tile’s back. Untick any that really are single glazes.</p>${r.conv.map((c,i)=>item('conv',i,true,`<b>${esc(c.g.name)}</b><br>${c.parts.map(g=>esc(g.name)).join(' → ')}${c.ver?` <small>(version ${c.ver})</small>`:''}`)).join('')}</section>`:''}
-   ${r.vers.length?`<section class="sec2"><h2>Glaze versions</h2><p class="hint">A number at the end of the name is a version. These tiles join the glaze they belong to.</p>${r.vers.map((v,i)=>item('vers',i,true,`<b>${esc(v.g.name)}</b> → version ${v.ver} tile of <b>${esc(v.h.name)}</b>`)).join('')}</section>`:''}
-   ${r.merge.length?`<section class="sec2"><h2>Combo versions</h2><p class="hint">Combos with the same name apart from a version number become one combo with a tile for each version. Pieces that used any of them move to the combined one.</p>${r.merge.map((a,i)=>item('merge',i,true,`${a.map(c=>'<b>'+esc(c.name)+'</b>').join(', ')} → <b>${esc(splitVer(a[0].name).base)}</b>`)).join('')}</section>`:''}
-   ${r.dup.length?`<section class="sec2"><h2>Duplicate empty glazes</h2><p class="hint">Glazes with no test tile that share a name with one that has tiles. Anything using them is moved to the glaze with tiles.</p>${r.dup.map((d,i)=>item('dup',i,true,`Merge empty <b>${esc(d.g.name)}</b> into <b>${esc(d.h.name)}</b>${d.h.brand?' ('+esc(d.h.brand)+')':''}`)).join('')}</section>`:''}
-   ${r.unused.length?`<section class="sec2"><h2>Unused glazes with no tile</h2><p class="hint">Not on any piece or combo. Ticked ones look like leftovers from the import.</p>${r.unused.map((g,i)=>item('unused',i,comboNames.has(nrm(g.name)),`Delete <b>${esc(g.name||'Unnamed')}</b>`)).join('')}</section>`:''}
-   ${r.stuck.length?`<section class="sec2"><h2>Couldn’t work these out</h2><p class="hint">None of your glaze names were found in these combo names. Open each combo to choose its glazes, then delete its stand-in glaze from the Glazes list.</p><ul>${r.stuck.map(s=>`<li>${esc(s.c.name)}</li>`).join('')}</ul></section>`:''}
-   ${r.n+r.unused.length?'<button class="pri" id="tdGo">Apply ticked changes</button>':'<p>Nothing to tidy. 🎉</p>'}<p class="peek" id="tdMsg"></p></div>`;
+   ${sec('abbrG','Abbreviations','Glazes named with a short name are joined to the full glaze (or renamed to it), and the short name is remembered on that glaze.',r.abbrG.map((a,i)=>item('abbrG',i,true,`<b>${esc(a.g.name)}</b> → ${a.to?'join <b>'+esc(a.to.name)+'</b>':'rename to <b>'+esc(ABBR[a.k].name)+'</b>'+(ABBR[a.k].brand?' ('+esc(ABBR[a.k].brand)+')':'')}`)).join(''))}
+   ${sec('abrand','Brands','From what you’ve told Claude about these glazes.',r.abrand.map((a,i)=>item('abrand',i,true,`<b>${esc(a.g.name)}</b> → brand <b>${esc(a.brand)}</b>`)).join(''))}
+   ${sec('fix','Combos to repair','These were imported as one stand-in glaze. Each gets its real glazes as layers, in the order they appear in the name (first is applied first), and the stand-in glaze is deleted.',r.fix.map((f,i)=>item('fix',i,true,`<b>${esc(f.c.name)}</b><br>${pn(f.m)}${f.m.left.length?`<br><small>Not matched, kept in notes: ${esc(f.m.left.join(' '))}</small>`:''}`)).join(''))}
+   ${sec('relayer','Combos to re-check','Their layers don’t match their names now that abbreviations and “underglaze” are understood. Coats and method are kept where the glaze stays the same. Untick any you set up by hand; they won’t be suggested again.',r.relayer.map((x,i)=>item('relayer',i,true,`<b>${esc(x.c.name)}</b><br><small>now: ${esc((x.c.layers||[]).map(gName).join(' → ')||'no layers')}</small><br>${pn(x.m)}`)).join(''))}
+   ${sec('conv','Tiles that look like combos','Imported as one glaze, but the name is made of your other glazes. The tiles move to a combo with those glazes as layers, joining any combo of the same name as another version. Coats start at 1: read them off each tile’s back.',r.conv.map((c,i)=>item('conv',i,true,`<b>${esc(c.g.name)}</b><br>${pn(c.m)}${c.ver?` <small>(version ${c.ver})</small>`:''}`)).join(''))}
+   ${sec('vers','Glaze versions','A number at the end of the name is a version. These tiles join the glaze they belong to.',r.vers.map((v,i)=>item('vers',i,true,`<b>${esc(v.g.name)}</b> → version ${v.ver} tile of <b>${esc(v.h.name)}</b>`)).join(''))}
+   ${sec('merge','Combo versions','Combos with the same name apart from a version number become one combo with a tile for each version. Pieces that used any of them move to the combined one.',r.merge.map((a,i)=>item('merge',i,true,`${a.map(c=>'<b>'+esc(c.name)+'</b>').join(', ')} → <b>${esc(splitVer(a[0].name).base)}</b>`)).join(''))}
+   ${sec('dup','Duplicate empty glazes','Glazes with no test tile that share a name with one that has tiles. Anything using them moves to the glaze with tiles.',r.dup.map((d,i)=>item('dup',i,true,`Merge empty <b>${esc(d.g.name)}</b> into <b>${esc(d.h.name)}</b>${d.h.brand?' ('+esc(d.h.brand)+')':''}`)).join(''))}
+   ${sec('unused','Unused glazes with no tile','Not on any piece or combo. Ticked ones look like leftovers from the import.',r.unused.map((g,i)=>item('unused',i,comboNames.has(nrm(g.name)),`Delete <b>${esc(g.name||'Unnamed')}</b>`)).join(''))}
+   ${r.stuck.length?`<section class="sec2"><h2>Couldn’t work these out</h2><p class="hint">None of your glaze names were found in these. Open each combo to choose its glazes, or add the missing short name to a glaze and run Tidy up again.</p><ul>${r.stuck.map(s=>`<li>${esc(s.c.name)}</li>`).join('')}</ul></section>`:''}
+   ${r.unknown.length?`<section class="sec2"><h2>Words not recognised</h2><p class="hint">Found in tile and combo names but not matched to any glaze. If one is a short name, open that glaze and add it under “Short names”, or tell Claude what it means.</p><p>${r.unknown.map(esc).join(', ')}</p></section>`:''}
+   ${r.n+r.unused.length?'<button class="pri" id="tdGo">Apply ticked changes</button>':'<p>Nothing to tidy.</p>'}<p class="peek" id="tdMsg"></p></div>`;
   q('#tdBack').onclick=closeSheet;
   const go=q('#tdGo');if(!go)return;
-  go.onclick=()=>{const on=(k)=>[...box.querySelectorAll(`input[data-k=${k}]:checked`)].map(x=>Number(x.dataset.i));let nf=0,nd=0,nu=0;
-    for(const i of on('fix')){const f=r.fix[i],old=f.c.layers[0]||{};f.c.layers=f.parts.map(g=>({id:uid(),glaze:g.id,coats:old.coats||1,method:old.method||'Brush',y0:0,y1:100,edge:'clean'}));
-      if(f.left.length)f.c.notes=(f.c.notes?f.c.notes+'\n':'')+'From the file name, not matched: '+f.left.join(' ');{const v=splitVer(f.c.name).ver;if(v)(f.c.tiles||[]).forEach(t=>{if(!t.ver)t.ver=v})}save('combos',f.c);nf++;if(refsOf(f.g.id)===0)remove('glazes',f.g.id)}
-    let nc=0;for(const i of on('conv')){const{g,parts,base,ver}=r.conv[i];const tl=(g.tiles||[]).map(t=>({...t,ver:t.ver||ver||''}));
+  go.onclick=()=>{const on=k=>[...box.querySelectorAll(`input[data-k=${k}]:checked`)].map(x=>Number(x.dataset.i)),off=k=>[...box.querySelectorAll(`input[data-k=${k}]:not(:checked)`)].map(x=>Number(x.dataset.i));const n={};const inc=k=>n[k]=(n[k]||0)+1;
+    const created=new Map();
+    for(const i of on('abrand')){const{g,brand}=r.abrand[i];g.brand=brand;save('glazes',g);inc('abrand')}
+    for(const i of on('abbrG')){const{g,to,k}=r.abbrG[i];if(to){to.tiles=[...tilesOf(to),...tilesOf(g)];if(!to.photo)to.photo=g.photo||null;const al=new Set(String(to.aliases||'').split(/[,;]/).map(s=>s.trim()).filter(Boolean));al.add(g.name.toUpperCase());to.aliases=[...al].join(', ');save('glazes',to);moveRefs(g.id,to.id);remove('glazes',g.id)}
+      else{const a=ABBR[k];g.aliases=k.toUpperCase();g.name=a.name;if(!g.brand&&a.brand)g.brand=a.brand;save('glazes',g)}inc('abbr')}
+    const lay=(m,old)=>resolveParts(m.parts,created).map(g=>{const o=(old||[]).find(l=>l.glaze===g.id)||{};return{id:uid(),glaze:g.id,coats:o.coats||1,method:o.method||'Brush',y0:o.y0??0,y1:o.y1??100,edge:o.edge||'clean'}});
+    for(const i of on('fix')){const f=r.fix[i],old=f.c.layers[0]||{};f.c.layers=lay(f.m).map(l=>({...l,coats:old.coats||1,method:old.method||'Brush'}));if(f.m.ug)addUg(f.c);
+      if(f.m.left.length)f.c.notes=(f.c.notes?f.c.notes+'\n':'')+'From the file name, not matched: '+f.m.left.join(' ');{const v=splitVer(f.c.name).ver;if(v)(f.c.tiles||[]).forEach(t=>{if(!t.ver)t.ver=v})}save('combos',f.c);inc('fix');if(refsOf(f.g.id)===0)remove('glazes',f.g.id)}
+    for(const i of on('relayer')){const x=r.relayer[i];x.c.layers=lay(x.m,x.c.layers);if(x.m.ug)addUg(x.c);save('combos',x.c);inc('relayer')}
+    for(const i of off('relayer')){const x=r.relayer[i];x.c.keepLayers=true;save('combos',x.c)}
+    for(const i of on('conv')){const{g,m,base,ver}=r.conv[i];const tl=tilesOf(g).map(t=>({...t,ver:t.ver||ver||''}));
       const ex=[...S.combos.values()].find(c=>nrm(splitVer(c.name).base)===nrm(base));
-      if(ex){ex.tiles=[...(Array.isArray(ex.tiles)?ex.tiles:(ex.photo?[{id:uid(),front:ex.photo,back:null,coats:''}]:[])),...tl];if(!ex.photo)ex.photo=g.photo||null;save('combos',ex)}
-      else save('combos',{id:uid(),name:base,layers:parts.map(x=>({id:uid(),glaze:x.id,coats:1,method:'Brush',y0:0,y1:100,edge:'clean'})),notes:g.notes||'',color:g.color||'',tiles:tl,photo:g.photo||null,created:Date.now()});nc++;
+      if(ex){ex.tiles=[...tilesOf(ex),...tl];if(!ex.photo)ex.photo=g.photo||null;if(m.ug)addUg(ex);save('combos',ex)}
+      else{const c={id:uid(),name:base,layers:lay(m),notes:g.notes||'',color:g.color||'',tiles:tl,photo:g.photo||null,created:Date.now()};if(m.ug)addUg(c);save('combos',c)}inc('conv');
       if(refsOf(g.id)===0)remove('glazes',g.id);else{g.tiles=[];g.photo=null;save('glazes',g)}}
-    let nv=0;for(const i of on('vers')){const{g,h,ver}=r.vers[i];h.tiles=[...(Array.isArray(h.tiles)?h.tiles:(h.photo?[{id:uid(),front:h.photo,back:null,coats:''}]:[])),...(g.tiles||[]).map(t=>({...t,ver:t.ver||ver}))];if(!h.photo)h.photo=g.photo||null;save('glazes',h);
-      for(const p of S.pieces.values())if((p.layers||[]).some(l=>l.glaze===g.id)){p.layers.forEach(l=>{if(l.glaze===g.id)l.glaze=h.id});save('pieces',p)}
-      for(const c of S.combos.values())if((c.layers||[]).some(l=>l.glaze===g.id)){c.layers.forEach(l=>{if(l.glaze===g.id)l.glaze=h.id});save('combos',c)}remove('glazes',g.id);nv++}
-    for(const i of on('dup')){const{g,h}=r.dup[i];for(const p of S.pieces.values())if((p.layers||[]).some(l=>l.glaze===g.id)){p.layers.forEach(l=>{if(l.glaze===g.id)l.glaze=h.id});save('pieces',p)}
-      for(const c of S.combos.values())if((c.layers||[]).some(l=>l.glaze===g.id)){c.layers.forEach(l=>{if(l.glaze===g.id)l.glaze=h.id});save('combos',c)}remove('glazes',g.id);nd++}
-    for(const i of on('unused')){const g=r.unused[i];if(refsOf(g.id)===0){remove('glazes',g.id);nu++}}
-    let nm=0;for(const i of on('merge')){const k=nrm(splitVer(r.merge[i][0].name).base);const a=[...S.combos.values()].filter(c=>nrm(splitVer(c.name).base)===k).sort((x,y)=>(y.layers||[]).length-(x.layers||[]).length||(splitVer(x.name).ver||0)-(splitVer(y.name).ver||0));if(a.length<2)continue;
-      const keep=a[0],tagged=c=>(Array.isArray(c.tiles)?c.tiles:(c.photo?[{id:uid(),front:c.photo,back:null,coats:''}]:[])).map(t=>({...t,ver:t.ver||splitVer(c.name).ver||''}));
-      keep.tiles=a.flatMap(tagged).sort((x,y)=>(Number(x.ver)||1)-(Number(y.ver)||1));keep.name=splitVer(keep.name).base;keep.photo=keep.tiles[0]?.front||keep.photo||null;save('combos',keep);
-      for(const c of a.slice(1)){for(const p of S.pieces.values())if((p.layers||[]).some(l=>l.combo===c.id)){p.layers.forEach(l=>{if(l.combo===c.id)l.combo=keep.id});save('pieces',p)}remove('combos',c.id)}nm++}
-    go.remove();box.querySelectorAll('.tdy,section').forEach(x=>x.remove());q('#tdMsg').textContent=`Done: ${nf} combo${nf===1?'':'s'} repaired, ${nc} tile${nc===1?'':'s'} converted to combos, ${nv} glaze version${nv===1?'':'s'} joined, ${nm} combo group${nm===1?'':'s'} combined, ${nd} duplicate${nd===1?'':'s'} merged, ${nu} unused glaze${nu===1?'':'s'} deleted.`;q('#tdBack').textContent='← Done';render()};
+    for(const i of on('vers')){const{g,h,ver}=r.vers[i];h.tiles=[...tilesOf(h),...tilesOf(g).map(t=>({...t,ver:t.ver||ver}))];if(!h.photo)h.photo=g.photo||null;save('glazes',h);moveRefs(g.id,h.id);remove('glazes',g.id);inc('vers')}
+    for(const i of on('dup')){const{g,h}=r.dup[i];moveRefs(g.id,h.id);remove('glazes',g.id);inc('dup')}
+    for(const i of on('unused')){const g=r.unused[i];if(refsOf(g.id)===0){remove('glazes',g.id);inc('unused')}}
+    for(const i of on('merge')){const k=nrm(splitVer(r.merge[i][0].name).base);const a=[...S.combos.values()].filter(c=>nrm(splitVer(c.name).base)===k).sort((x,y)=>(y.layers||[]).length-(x.layers||[]).length||(splitVer(x.name).ver||0)-(splitVer(y.name).ver||0));if(a.length<2)continue;
+      const keep=a[0];keep.tiles=a.flatMap(c=>tilesOf(c).map(t=>({...t,ver:t.ver||splitVer(c.name).ver||''}))).sort((x,y)=>(Number(x.ver)||1)-(Number(y.ver)||1));keep.name=splitVer(keep.name).base;keep.photo=keep.tiles[0]?.front||keep.photo||null;if(a.some(c=>/underglaze/i.test(c.notes||'')))addUg(keep);save('combos',keep);
+      for(const c of a.slice(1)){for(const p of S.pieces.values())if((p.layers||[]).some(l=>l.combo===c.id)){p.layers.forEach(l=>{if(l.combo===c.id)l.combo=keep.id});save('pieces',p)}remove('combos',c.id)}inc('merge')}
+    const lab={abrand:['brand filled in','brands filled in'],abbr:['abbreviation fixed','abbreviations fixed'],fix:['combo repaired','combos repaired'],relayer:['combo re-layered','combos re-layered'],conv:['tile converted to a combo','tiles converted to combos'],vers:['glaze version joined','glaze versions joined'],merge:['combo group combined','combo groups combined'],dup:['duplicate merged','duplicates merged'],unused:['unused glaze deleted','unused glazes deleted']};
+    const done=Object.entries(n).map(([k,v])=>`${v} ${lab[k][v===1?0:1]}`);
+    go.remove();box.querySelectorAll('.tdy,section').forEach(x=>x.remove());q('#tdMsg').textContent=done.length?'Done: '+done.join(', ')+'. Run Tidy up again to check what’s left.':'Nothing was ticked.';q('#tdBack').textContent='← Done';render()};
 }
 
 /* ---------- bulk import of test tiles ---------- */
@@ -801,7 +847,7 @@ async function importTiles(files){
     if(g.scans[1]&&g.scans[1].sat>g.scans[0].sat){g.files.reverse();g.scans.reverse()}
     g.kind=COMBO_RE.test(tileInfo(g.label).name)?'combo':'glaze'}
   const pre=()=>[...S.glazes.values(),...groups.filter(x=>x.kind!=='combo').map(x=>({name:splitBrand(tileInfo(x.label).name).name,brand:''}))];
-  const desc=g=>{const ti=tileInfo(g.label),vv=ti.ver?' · version '+ti.ver:'';if(g.kind==='combo'&&!COMBO_RE.test(ti.name)){const m=matchParts(ti.name,pre());return m.parts.length>=2?'Combo: '+m.parts.map(x=>x.name).join(' → ')+vv+(m.left.length?' (not matched: '+m.left.join(' ')+')':''):'Combo: couldn’t find your glaze names in this. Add “over”, “+” or “/” between them, e.g. “opal mist / cas”.'}
+  const desc=g=>{const ti=tileInfo(g.label),vv=ti.ver?' · version '+ti.ver:'';if(g.kind==='combo'&&!COMBO_RE.test(ti.name)){const m=matchParts(ti.name,pre());return m.parts.length>=2?'Combo: '+m.parts.map(partName).join(' → ')+(m.ug?' + underglaze beneath':'')+vv+(m.left.length?' (not matched: '+m.left.join(' ')+')':''):'Combo: couldn’t find your glaze names in this. Add “over”, “+” or “/” between them, e.g. “opal mist / cas”.'}
     if(g.kind==='combo'){const parts=ti.name.split(COMBO_RE).map(p=>{const c=parseCoats(p),sb=splitBrand(c.name);return sb.name+(c.coats?' ×'+c.coats:'')});return'Combo: '+(/\s+(?:over|on top of|on)\s+/i.test(ti.name)?parts.join(' over '):parts.join(', then '))+vv}
     const sb=splitBrand(ti.name),ex=findGlaze(sb.name,sb.brand);return`${ex?'Adds to':'New glaze'}: ${sb.brand?sb.brand+' ':''}${sb.name}${ti.coats?' · '+ti.coats+' coats':''}${vv}`};
   const row=(g,i)=>`<div class="imr" data-i="${i}"><input type="checkbox" data-k="on" ${g.on?'checked':''} aria-label="Include"><div class="imth">${g.scans.map(s=>s.thumb?`<img alt="" src="${esc(s.thumb)}">`:'<span></span>').join('')}</div>
@@ -820,8 +866,8 @@ async function importTiles(files){
         if(ex){ex.tiles=Array.isArray(ex.tiles)?ex.tiles:(ex.photo?[{id:uid(),front:ex.photo,back:null,coats:''}]:[]);ex.tiles.push({id:uid(),front,back,coats:'',ver:ti.ver||''});if(!ex.photo)ex.photo=front;if(!combos.includes(ex))combos.push(ex);continue}
         const topFirst=/\s+(?:over|on top of|on)\s+/i.test(ti.name);let parts=ti.name.split(COMBO_RE).filter(s=>s.trim());if(topFirst)parts=parts.reverse();
         const sm=parts.length===1?matchParts(ti.name,[...S.glazes.values(),...created.values()]):null;
-        const layers=sm&&sm.parts.length>=2?sm.parts.map(gl=>({id:uid(),glaze:gl.id,coats:1,method:'Brush',y0:0,y1:100,edge:'clean'})):parts.map(p=>{const{g:gl,coats}=glazeFor(p,created);touchedG.add(gl);return{id:uid(),glaze:gl.id,coats:coats||1,method:'Brush',y0:0,y1:100,edge:'clean'}});
-        combos.push({id:uid(),name:tcase(ti.name),layers,notes:sm&&sm.parts.length>=2&&sm.left.length?'From the file name, not matched: '+sm.left.join(' '):'',color:g.scans[0].color||'',tiles:[{id:uid(),front,back,coats:'',ver:ti.ver||''}],photo:front,created:Date.now()})}
+        const layers=sm&&sm.parts.length>=2?resolveParts(sm.parts,created).map(gl=>({id:uid(),glaze:gl.id,coats:1,method:'Brush',y0:0,y1:100,edge:'clean'})):parts.map(p=>{const{g:gl,coats}=glazeFor(p,created);touchedG.add(gl);return{id:uid(),glaze:gl.id,coats:coats||1,method:'Brush',y0:0,y1:100,edge:'clean'}});
+        combos.push({id:uid(),name:tcase(ti.name),layers,notes:[sm&&sm.ug?UGNOTE:'',sm&&sm.parts.length>=2&&sm.left.length?'From the file name, not matched: '+sm.left.join(' '):''].filter(Boolean).join('\n'),color:g.scans[0].color||'',tiles:[{id:uid(),front,back,coats:'',ver:ti.ver||''}],photo:front,created:Date.now()})}
       else{const{g:gl}=glazeFor(ti.name,created);gl.tiles=Array.isArray(gl.tiles)?gl.tiles:(gl.photo?[{id:uid(),front:gl.photo,back:null,coats:''}]:[]);
         gl.tiles.push({id:uid(),front,back,coats:ti.coats||'',ver:ti.ver||''});if(!gl.photo)gl.photo=front;if((!gl.color||gl.color==='#9a9a9a')&&g.scans[0].color)gl.color=g.scans[0].color;touchedG.add(gl)}}
       touchedG.forEach(gl=>save('glazes',gl));combos.forEach(c=>save('combos',c));
@@ -891,7 +937,8 @@ function openGlaze(id){
   const used=[...S.pieces.values()].filter(p=>(p.layers||[]).some(l=>l.glaze===g.id));
   const combos={};used.forEach(p=>p.layers.forEach((l,i)=>{p.layers.forEach((o,j)=>{if(i===j||!overlaps(l,o,p))return;if(l.glaze===g.id&&o.glaze!==g.id){const key=(j<i?'over ':'under ')+gName(o);combos[key]=combos[key]||new Set();combos[key].add(p.id)}})}));
   box.innerHTML=`<div class="shd"><button id="gBack">← Done</button><input id="gName" placeholder="Glaze name" aria-label="Glaze name"></div><div class="sbody">
-   <div class="f2"><label>Swatch colour<input type="color" id="gCol"></label><label>Type<select id="gKind">${GKINDS.map(k=>`<option>${k}</option>`).join('')}</select></label><label>Brand<input id="gBrand" placeholder="e.g. Amaco"></label><label>Code / line<input id="gCode" placeholder="e.g. PC-20"></label><label>Cone range<input id="gCone" placeholder="e.g. 5–6"></label></div>
+   <div class="f2"><label>Swatch colour<input type="color" id="gCol"></label><label>Type<select id="gKind">${GKINDS.map(k=>`<option>${k}</option>`).join('')}</select></label><label>Brand<input id="gBrand" list="brandL" placeholder="e.g. Amaco"></label><datalist id="brandL">${[...new Set([...MY_BRANDS,...[...S.glazes.values()].map(x=>x.brand).filter(Boolean)])].map(b=>`<option value="${esc(b)}">`).join('')}</datalist><label>Code / line<input id="gCode" placeholder="e.g. PC-20"></label><label>Cone range<input id="gCone" placeholder="e.g. 5–6"></label><label>Short names<input id="gAl" placeholder="e.g. LJ, as written on tiles"></label></div>
+   <label id="gRecW">Recipe<textarea id="gRec" placeholder="Base glaze and additions, e.g. Oatmeal + 2% manganese dioxide + 5% Mason 6600 black"></textarea></label>
    <section class="sec2"><h2>Test tile</h2><div id="gTile"></div></section>
    <div><label>Finish</label><div class="seg" id="gFin">${FINISH.map(([v,t])=>`<button data-v="${v}" aria-pressed="${g.finish===v}">${t}</button>`).join('')}</div></div>
    <div><label>Surface effects</label><div class="seg" id="gFx">${FX.map(([v,t])=>`<button data-v="${v}" aria-pressed="${(g.fx||[]).includes(v)}">${t}</button>`).join('')}</div></div>
@@ -903,8 +950,8 @@ function openGlaze(id){
    ${Object.keys(combos).length?`<h3 style="margin-top:14px">Combinations</h3><ul>${Object.entries(combos).map(([k,s])=>`<li>${esc(g.name)} ${esc(k)} — ${s.size} piece${s.size===1?'':'s'}</li>`).join('')}</ul>`:''}</section>`}
    <section><button class="ghost danger" id="gDel">Delete glaze</button></section></div>`;
   const q=s=>box.querySelector(s);
-  [['#gName','name'],['#gBrand','brand'],['#gCode','code'],['#gCone','cone'],['#gNotes','notes'],['#gHeatN','heatNote'],['#gCol','color']].forEach(([s,k])=>{const e=q(s);e.value=k==='color'?okColor(g[k]):(g[k]||'');e.addEventListener('input',()=>{g[k]=e.value;touch()})});
-  q('#gHeat').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;g.heat=b.dataset.v;touch();q('#gHeat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};q('#gKind').value=g.kind||'Glaze';q('#gKind').onchange=e=>{g.kind=e.target.value;touch()};
+  [['#gName','name'],['#gBrand','brand'],['#gCode','code'],['#gCone','cone'],['#gNotes','notes'],['#gHeatN','heatNote'],['#gAl','aliases'],['#gRec','recipe'],['#gCol','color']].forEach(([s,k])=>{const e=q(s);e.value=k==='color'?okColor(g[k]):(g[k]||'');e.addEventListener('input',()=>{g[k]=e.value;touch()})});
+  q('#gHeat').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;g.heat=b.dataset.v;touch();q('#gHeat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};q('#gKind').value=g.kind||'Glaze';const recShow=()=>{q('#gRecW').hidden=g.kind!=='Custom mix'&&!g.recipe};recShow();q('#gKind').onchange=e=>{g.kind=e.target.value;recShow();touch()};
   const swPrev=()=>{q('#gSw').setAttribute('style',swStyle(g))};
   tileWidget(q('#gTile'),g,touch,h=>{g.color=h;q('#gCol').value=h;touch();swPrev()});
   q('#gFin').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;g.finish=g.finish===b.dataset.v?'':b.dataset.v;q('#gFin').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===g.finish));touch()};
